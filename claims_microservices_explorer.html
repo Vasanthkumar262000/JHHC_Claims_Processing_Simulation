@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JHHC Claims — Microservices Code Explorer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0A0D14;--bg2:#0F1320;--bg3:#151929;--bg4:#1C2133;
+  --border:#252D45;--border2:#2E3A58;
+  --text:#E8EDF8;--text2:#8B97B8;--text3:#4A5570;
+  --blue:#4A9EFF;--blue-dim:#1A3A6A;
+  --green:#3DD68C;--green-dim:#0D3D28;
+  --amber:#F5A623;--amber-dim:#3D2800;
+  --purple:#A78BFA;--purple-dim:#2D1F5E;
+  --red:#FF5C5C;--red-dim:#3D1515;
+  --teal:#2DD4BF;--teal-dim:#0D3D38;
+  --cyan:#67E8F9;
+  --font-mono:'JetBrains Mono',monospace;
+  --font-display:'Syne',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-display);font-size:14px;line-height:1.6;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:220px 1fr;grid-template-rows:56px 1fr;height:100vh}
+.topbar{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--bg2);border-bottom:1px solid var(--border);z-index:100}
+.logo{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);font-family:var(--font-mono)}
+.logo span{color:var(--text3)}
+.topbar-center{flex:1;display:flex;align-items:center;gap:8px;padding:0 20px}
+.flow-pill{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:11px;font-family:var(--font-mono);color:var(--text2)}
+.flow-dot{width:6px;height:6px;border-radius:50%}
+.topbar-actions{display:flex;gap:8px}
+.btn{padding:6px 14px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--font-display);transition:all .2s}
+.btn:hover{background:var(--bg3);color:var(--text)}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn-primary:hover{background:#3A8EEF;color:#fff}
+.btn-green{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+.btn-green:hover{background:var(--green);color:#0A0D14}
+
+/* SIDEBAR */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);overflow-y:auto;padding:12px 0}
+.sidebar-section{padding:6px 16px 4px;font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 16px;cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;border-left:2px solid transparent;font-family:var(--font-mono)}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--bg3);color:var(--blue);border-left-color:var(--blue)}
+.nav-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.nav-badge{margin-left:auto;font-size:9px;padding:1px 5px;border-radius:8px;font-weight:700}
+
+/* MAIN */
+.main{overflow:hidden;display:flex;flex-direction:column}
+.panel{display:none;flex:1;overflow:hidden}.panel.active{display:flex;flex-direction:column}
+
+/* CODE PANEL */
+.code-layout{display:grid;grid-template-columns:1fr 1fr;flex:1;overflow:hidden;gap:1px;background:var(--border)}
+.code-pane{background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+.code-pane-header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0}
+.file-tag{font-size:10px;font-family:var(--font-mono);padding:2px 8px;border-radius:4px;font-weight:500}
+.file-dotnet{background:var(--purple-dim);color:var(--purple)}
+.file-python{background:var(--blue-dim);color:var(--blue)}
+.file-kafka{background:var(--amber-dim);color:var(--amber)}
+.file-sql{background:var(--green-dim);color:var(--green)}
+.file-docker{background:var(--teal-dim);color:var(--teal)}
+.code-filename{font-size:12px;font-family:var(--font-mono);color:var(--text2)}
+.code-scroll{overflow-y:auto;flex:1;padding:16px}
+pre{font-family:var(--font-mono);font-size:12px;line-height:1.9;white-space:pre;tab-size:2}
+
+/* SYNTAX */
+.kw{color:#C792EA}.cls{color:#FFCB6B}.fn{color:#82AAFF}.str{color:#C3E88D}.num{color:#F78C6C}
+.cmt{color:#546E7A;font-style:italic}.attr{color:#FFCB6B}.dec{color:#F07178}
+.op{color:#89DDFF}.type{color:#80CBC4}.anno{color:#C3E88D}
+
+/* FLOW PANEL */
+.flow-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.flow-canvas{flex:1;position:relative;overflow:hidden;background:var(--bg)}
+.flow-controls{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0}
+.speed-label{font-size:11px;color:var(--text3);font-family:var(--font-mono)}
+.flow-log{width:320px;background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;flex-shrink:0}
+.flow-log-header{padding:10px 14px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+.log-entry{padding:8px 14px;border-bottom:1px solid var(--border);font-size:11px;font-family:var(--font-mono)}
+.log-entry .log-time{color:var(--text3);margin-right:6px}
+.log-entry .log-svc{font-weight:700;margin-right:6px}
+.log-entry .log-msg{color:var(--text2)}
+.log-entry.log-dotnet .log-svc{color:var(--purple)}
+.log-entry.log-python .log-svc{color:var(--blue)}
+.log-entry.log-kafka .log-svc{color:var(--amber)}
+.log-entry.log-db .log-svc{color:var(--green)}
+.log-entry.log-success{background:rgba(61,214,140,.04)}
+.log-entry.log-error{background:rgba(255,92,92,.06)}
+
+/* SERVICE NODES */
+.svc-node{position:absolute;border-radius:10px;border:1px solid;padding:10px 14px;cursor:pointer;transition:all .25s;min-width:130px}
+.svc-node:hover{transform:translateY(-2px)}
+.svc-node.active-node{box-shadow:0 0 0 2px currentColor}
+.svc-node .svc-name{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.svc-node .svc-tech{font-size:10px;font-family:var(--font-mono);opacity:.7}
+.svc-node .svc-status{position:absolute;top:8px;right:10px;width:7px;height:7px;border-radius:50%}
+.node-dotnet{border-color:var(--purple);background:var(--purple-dim);color:var(--purple)}
+.node-python{border-color:var(--blue);background:var(--blue-dim);color:var(--blue)}
+.node-kafka{border-color:var(--amber);background:var(--amber-dim);color:var(--amber)}
+.node-db{border-color:var(--green);background:var(--green-dim);color:var(--green)}
+.node-gateway{border-color:var(--teal);background:var(--teal-dim);color:var(--teal)}
+.node-redis{border-color:var(--red);background:var(--red-dim);color:var(--red)}
+
+/* PACKET ANIMATION */
+.packet{position:absolute;width:10px;height:10px;border-radius:50%;pointer-events:none;z-index:50;transition:none}
+
+/* KAFKA EVENTS PANEL */
+.events-panel{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.events-grid{flex:1;overflow-y:auto;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.event-card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.event-card-hdr{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg3)}
+.event-topic{font-size:11px;font-family:var(--font-mono);font-weight:700}
+.event-card pre{padding:12px 14px;font-size:11px;line-height:1.7}
+
+/* ARCH PANEL */
+.arch-panel{flex:1;overflow-y:auto;padding:24px}
+.arch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.arch-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;cursor:pointer;transition:all .2s}
+.arch-card:hover{border-color:var(--border2);background:var(--bg3);transform:translateY(-1px)}
+.arch-card .ac-tech{font-size:10px;font-family:var(--font-mono);margin-bottom:6px;font-weight:700}
+.arch-card .ac-name{font-size:13px;font-weight:700;margin-bottom:4px}
+.arch-card .ac-desc{font-size:11px;color:var(--text2);line-height:1.6}
+.arch-card .ac-connects{margin-top:10px;font-size:10px;color:var(--text3);font-family:var(--font-mono)}
+.flow-arrow{display:flex;align-items:center;gap:4px;margin:8px 0;padding:0 8px;font-size:11px;color:var(--text3);font-family:var(--font-mono)}
+.flow-arrow-icon{flex:1;height:1px;background:linear-gradient(90deg,var(--border),var(--border2));position:relative}
+.flow-arrow-icon::after{content:'▶';position:absolute;right:-1px;top:-7px;font-size:9px;color:var(--border2)}
+.conn-label{background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 8px;font-size:10px;font-family:var(--font-mono)}
+
+/* CLAIM SIMULATOR */
+.sim-panel{flex:1;display:grid;grid-template-columns:1fr 360px;overflow:hidden}
+.sim-left{overflow-y:auto;padding:20px}
+.sim-right{background:var(--bg2);border-left:1px solid var(--border);overflow-y:auto;padding:16px}
+.sim-stage{border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden;transition:border-color .3s}
+.sim-stage.stage-active{border-color:var(--blue)}
+.sim-stage.stage-done{border-color:var(--green)}
+.sim-stage.stage-error{border-color:var(--red)}
+.sim-stage-hdr{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg2)}
+.sim-stage-body{padding:12px 14px;border-top:1px solid var(--border);font-size:12px;font-family:var(--font-mono);color:var(--text2);line-height:1.8;display:none}
+.sim-stage.stage-active .sim-stage-body,.sim-stage.stage-done .sim-stage-body{display:block}
+.stage-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+.stage-active .stage-num{background:var(--blue-dim);color:var(--blue);border-color:var(--blue)}
+.stage-done .stage-num{background:var(--green-dim);color:var(--green);border-color:var(--green)}
+.stage-name{font-size:12px;font-weight:700}
+.stage-svc{margin-left:auto;font-size:10px;font-family:var(--font-mono);color:var(--text3)}
+.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.spinner{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.check-icon{width:14px;height:14px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:9px}
+.claim-form label{display:block;font-size:11px;color:var(--text3);margin-bottom:4px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em}
+.claim-form input,.claim-form select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;font-family:var(--font-mono);color:var(--text);outline:none;margin-bottom:12px;transition:border-color .2s}
+.claim-form input:focus,.claim-form select:focus{border-color:var(--blue)}
+.json-out{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:12px;font-family:var(--font-mono);font-size:11px;line-height:1.8;white-space:pre;overflow-x:auto;margin-top:8px}
+.badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.06em}
+.badge-post{background:var(--blue-dim);color:var(--blue)}
+.badge-get{background:var(--green-dim);color:var(--green)}
+.badge-kafka{background:var(--amber-dim);color:var(--amber)}
+.badge-sql{background:var(--green-dim);color:var(--green)}
+
+/* TABS */
+.panel-tabs{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border)}
+.ptab{padding:8px 16px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;background:var(--bg2);color:var(--text3);transition:all .15s;border:none}
+.ptab:hover{color:var(--text2);background:var(--bg3)}
+.ptab.active{background:var(--bg);color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">JHHC <span>//</span> Claims Platform</div>
+  <div class="topbar-center">
+    <div class="flow-pill"><div class="flow-dot" style="background:var(--green)"></div>.NET Core 8</div>
+    <div class="flow-pill"><div class="flow-dot" style="background:var(--blue)"></div>Python 3.12</div>
+    <div class="flow-pill"><div class="flow-dot" style="background:var(--amber)"></div>Kafka</div>
+    <div class="flow-pill"><div class="flow-dot" style="background:var(--green)"></div>SQL Server</div>
+    <div class="flow-pill"><div class="flow-dot" style="background:var(--teal)"></div>Kubernetes</div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-green" onclick="showPanel('simulate')">▶ Run a Claim</button>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="sidebar-section">Architecture</div>
+  <div class="nav-item active" onclick="showPanel('arch')"><div class="nav-dot" style="background:var(--teal)"></div>System overview</div>
+  <div class="nav-item" onclick="showPanel('flow')"><div class="nav-dot" style="background:var(--amber)"></div>Live flow map</div>
+  <div class="nav-item" onclick="showPanel('simulate')"><div class="nav-dot" style="background:var(--green)"></div>Claim simulator</div>
+
+  <div class="sidebar-section" style="margin-top:8px">.NET Services</div>
+  <div class="nav-item" onclick="showPanel('intake');setCode('intake')"><div class="nav-dot" style="background:var(--purple)"></div>Claims Intake <span class="nav-badge" style="background:var(--purple-dim);color:var(--purple)">.NET</span></div>
+  <div class="nav-item" onclick="showPanel('adj');setCode('adj')"><div class="nav-dot" style="background:var(--purple)"></div>Adjudication Engine <span class="nav-badge" style="background:var(--purple-dim);color:var(--purple)">.NET</span></div>
+  <div class="nav-item" onclick="showPanel('payment');setCode('payment')"><div class="nav-dot" style="background:var(--purple)"></div>Payment Service <span class="nav-badge" style="background:var(--purple-dim);color:var(--purple)">.NET</span></div>
+
+  <div class="sidebar-section" style="margin-top:8px">Python Services</div>
+  <div class="nav-item" onclick="showPanel('eligibility');setCode('eligibility')"><div class="nav-dot" style="background:var(--blue)"></div>Eligibility Service <span class="nav-badge" style="background:var(--blue-dim);color:var(--blue)">PY</span></div>
+  <div class="nav-item" onclick="showPanel('ai');setCode('ai')"><div class="nav-dot" style="background:var(--blue)"></div>AI / Fraud Service <span class="nav-badge" style="background:var(--blue-dim);color:var(--blue)">PY</span></div>
+  <div class="nav-item" onclick="showPanel('pbm');setCode('pbm')"><div class="nav-dot" style="background:var(--blue)"></div>PBM / Pharmacy <span class="nav-badge" style="background:var(--blue-dim);color:var(--blue)">PY</span></div>
+
+  <div class="sidebar-section" style="margin-top:8px">Data & Infra</div>
+  <div class="nav-item" onclick="showPanel('kafka')"><div class="nav-dot" style="background:var(--amber)"></div>Kafka Topics</div>
+  <div class="nav-item" onclick="showPanel('storedproc')"><div class="nav-dot" style="background:var(--green)"></div>Stored Procedures</div>
+  <div class="nav-item" onclick="showPanel('docker')"><div class="nav-dot" style="background:var(--teal)"></div>Docker / K8s</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ARCH PANEL -->
+<div id="panel-arch" class="panel active">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0">
+    <div style="font-size:16px;font-weight:800;margin-bottom:2px">System Architecture</div>
+    <div style="font-size:12px;color:var(--text2)">Click any service to jump to its code. Arrows show communication direction.</div>
+  </div>
+  <div class="arch-panel">
+    <div style="margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3)">External Layer</div>
+    <div class="arch-grid" style="grid-template-columns:1fr">
+      <div class="arch-card" style="border-color:var(--teal)" onclick="showPanel('intake');setCode('intake')">
+        <div class="ac-tech" style="color:var(--teal)">TEAL · API GATEWAY (Kong / Azure API Management)</div>
+        <div class="ac-name">Single Entry Point</div>
+        <div class="ac-desc">All external traffic (providers, portals, pharmacy) enters here. Handles JWT auth, rate limiting (500 req/min/provider), request routing, and correlation ID injection. Never touches business logic.</div>
+        <div class="ac-connects">Routes → Claims Intake · Eligibility · CRM API</div>
+      </div>
+    </div>
+
+    <div class="flow-arrow"><span>Routes to</span><div class="flow-arrow-icon"></div></div>
+
+    <div style="margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--purple)">.NET Core Services</div>
+    <div class="arch-grid">
+      <div class="arch-card" style="border-color:var(--purple)" onclick="showPanel('intake');setCode('intake')">
+        <div class="ac-tech" style="color:var(--purple)">.NET 8 · ASP.NET Core</div>
+        <div class="ac-name">Claims Intake Service</div>
+        <div class="ac-desc">Receives EDI 837 claim submissions via REST. Validates structure, saves to DB, publishes claim.submitted to Kafka. Returns 202 Accepted immediately.</div>
+        <div class="ac-connects">→ Kafka: claim.submitted · → SQL: Claims table</div>
+      </div>
+      <div class="arch-card" style="border-color:var(--purple)" onclick="showPanel('adj');setCode('adj')">
+        <div class="ac-tech" style="color:var(--purple)">.NET 8 · Kafka Consumer</div>
+        <div class="ac-name">Adjudication Engine</div>
+        <div class="ac-desc">The brain. Consumes claim.validated. Calls sp_AdjudicateClaim stored procedure. Applies 200+ business rules. Publishes claim.adjudicated with full payment breakdown.</div>
+        <div class="ac-connects">← Kafka: claim.validated · → SQL: sp_AdjudicateClaim</div>
+      </div>
+      <div class="arch-card" style="border-color:var(--purple)" onclick="showPanel('payment');setCode('payment')">
+        <div class="ac-tech" style="color:var(--purple)">.NET 8 · Kafka Consumer</div>
+        <div class="ac-name">Payment Service</div>
+        <div class="ac-desc">Consumes claim.adjudicated. Calculates final amounts, generates ERA (EDI 835), initiates EFT. Publishes claim.paid. Updates benefit accumulators.</div>
+        <div class="ac-connects">← Kafka: claim.adjudicated · → Banking API · → Kafka: claim.paid</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;margin-top:16px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)">Python Services (AI + Analytics)</div>
+    <div class="arch-grid">
+      <div class="arch-card" style="border-color:var(--blue)" onclick="showPanel('eligibility');setCode('eligibility')">
+        <div class="ac-tech" style="color:var(--blue)">Python 3.12 · FastAPI</div>
+        <div class="ac-name">Eligibility Service</div>
+        <div class="ac-desc">Sync REST call from Intake Service. Checks member enrollment and plan coverage. Redis cache for 90% of requests. Returns eligibility result in &lt;50ms average.</div>
+        <div class="ac-connects">← REST from Intake · → Redis Cache · → Member DB</div>
+      </div>
+      <div class="arch-card" style="border-color:var(--blue)" onclick="showPanel('ai');setCode('ai')">
+        <div class="ac-tech" style="color:var(--blue)">Python · FastAPI · LangChain</div>
+        <div class="ac-name">AI / Fraud Service</div>
+        <div class="ac-desc">XGBoost fraud scoring per claim. LangChain RAG for denial explanations. Azure OpenAI for prior auth suggestions. Exposed as REST endpoints called by .NET Adjudication.</div>
+        <div class="ac-connects">← REST from Adjudication · → Azure OpenAI · → Vector DB</div>
+      </div>
+      <div class="arch-card" style="border-color:var(--blue)" onclick="showPanel('pbm');setCode('pbm')">
+        <div class="ac-tech" style="color:var(--blue)">Python · FastAPI · Kafka</div>
+        <div class="ac-name">PBM / Pharmacy Service</div>
+        <div class="ac-desc">Handles pharmacy claims only. Formulary lookup, drug tier, DUR rules. Calls external PBM partner APIs. Caches formulary in Redis (changes weekly).</div>
+        <div class="ac-connects">← Kafka: claim.pharmacy · → External PBM API · → Drug DB</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;margin-top:16px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--amber)">Event Bus</div>
+    <div class="arch-grid" style="grid-template-columns:1fr">
+      <div class="arch-card" style="border-color:var(--amber)" onclick="showPanel('kafka')">
+        <div class="ac-tech" style="color:var(--amber)">Apache Kafka · 12 Partitions per topic</div>
+        <div class="ac-name">Kafka Event Bus — Topics</div>
+        <div class="ac-desc">
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.submitted</span> · 
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.validated</span> · 
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.adjudicated</span> · 
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.paid</span> · 
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.denied</span> · 
+          <span style="color:var(--amber);font-family:var(--font-mono);font-size:11px">claim.failed.dlq</span>
+        </div>
+        <div class="ac-connects">Decouples all services · Buffers 100K+ claims/day · Offset-based replay</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LIVE FLOW PANEL -->
+<div id="panel-flow" class="panel">
+  <div class="flow-panel">
+    <div style="display:flex;flex:1;overflow:hidden">
+      <div class="flow-canvas" id="flow-canvas">
+        <svg id="flow-svg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none"></svg>
+      </div>
+      <div class="flow-log">
+        <div class="flow-log-header">Event Log</div>
+        <div id="flow-log-entries"></div>
+      </div>
+    </div>
+    <div class="flow-controls">
+      <button class="btn btn-primary" onclick="startFlowAnim()">▶ Simulate Claim</button>
+      <button class="btn" onclick="resetFlow()">↺ Reset</button>
+      <div class="speed-label">Speed:</div>
+      <input type="range" min="1" max="5" value="3" id="speed-range" style="width:80px">
+      <div style="font-size:11px;color:var(--text2);font-family:var(--font-mono)">Watch packets travel between services in real time</div>
+    </div>
+  </div>
+</div>
+
+<!-- SIMULATE PANEL -->
+<div id="panel-simulate" class="panel">
+  <div class="sim-panel">
+    <div class="sim-left">
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px">Claim Submission Simulator</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:20px">Fill in the claim details and watch it travel through every microservice in real time.</div>
+      <div class="claim-form">
+        <label>Member ID</label>
+        <input type="text" id="sim-member" value="MBR-78234" placeholder="MBR-XXXXX">
+        <label>Provider NPI</label>
+        <input type="text" id="sim-provider" value="NPI-1234567890">
+        <label>Claim Type</label>
+        <select id="sim-type">
+          <option value="medical">Medical (837P)</option>
+          <option value="pharmacy">Pharmacy (NCPDP)</option>
+          <option value="institutional">Institutional (837I)</option>
+        </select>
+        <label>Primary Diagnosis (ICD-10)</label>
+        <input type="text" id="sim-icd" value="J18.9" placeholder="ICD-10 code">
+        <label>Procedure Code (CPT)</label>
+        <input type="text" id="sim-cpt" value="99213" placeholder="CPT code">
+        <label>Charged Amount ($)</label>
+        <input type="text" id="sim-amount" value="350.00">
+        <button class="btn btn-green" style="width:100%;padding:10px" onclick="runSimulation()">▶ Submit Claim</button>
+      </div>
+      <div id="sim-stages" style="margin-top:20px"></div>
+    </div>
+    <div class="sim-right">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:12px">Live Payloads</div>
+      <div id="sim-payloads"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CODE PANELS (shared layout) -->
+<div id="panel-intake" class="panel">
+  <div class="panel-tabs">
+    <div class="ptab active" onclick="switchCodeTab(this,'intake-controller')">ClaimsController.cs</div>
+    <div class="ptab" onclick="switchCodeTab(this,'intake-service')">ClaimsService.cs</div>
+    <div class="ptab" onclick="switchCodeTab(this,'intake-kafka')">KafkaProducer.cs</div>
+  </div>
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-dotnet">.NET 8</span><span class="code-filename">ClaimsController.cs</span></div>
+      <div class="code-scroll"><pre id="intake-controller-left"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-kafka">Kafka</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="intake-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-adj" class="panel">
+  <div class="panel-tabs">
+    <div class="ptab active" onclick="switchCodeTab(this,'adj-consumer')">AdjudicationConsumer.cs</div>
+    <div class="ptab" onclick="switchCodeTab(this,'adj-engine')">AdjudicationEngine.cs</div>
+    <div class="ptab" onclick="switchCodeTab(this,'adj-storedproc')">sp_AdjudicateClaim.sql</div>
+  </div>
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-dotnet">.NET 8</span><span class="code-filename" id="adj-file-label">AdjudicationConsumer.cs</span></div>
+      <div class="code-scroll"><pre id="adj-code-left"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-sql">SQL</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="adj-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-eligibility" class="panel">
+  <div class="panel-tabs">
+    <div class="ptab active">eligibility_service.py</div>
+    <div class="ptab" onclick="switchCodeTab(this,'elig-redis')">redis_cache.py</div>
+  </div>
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python</span><span class="code-filename">eligibility_service.py</span></div>
+      <div class="code-scroll"><pre id="elig-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="elig-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-ai" class="panel">
+  <div class="panel-tabs">
+    <div class="ptab active">fraud_service.py</div>
+    <div class="ptab" onclick="switchCodeTab(this,'ai-denial')">denial_explainer.py</div>
+  </div>
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python</span><span class="code-filename">fraud_service.py</span></div>
+      <div class="code-scroll"><pre id="ai-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python + LangChain</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="ai-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-pbm" class="panel">
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python</span><span class="code-filename">pbm_service.py</span></div>
+      <div class="code-scroll"><pre id="pbm-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-python">Python</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="pbm-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-payment" class="panel">
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-dotnet">.NET 8</span><span class="code-filename">PaymentService.cs</span></div>
+      <div class="code-scroll"><pre id="payment-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-dotnet">.NET 8</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="payment-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-kafka" class="panel">
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0">
+    <div style="font-size:15px;font-weight:800;margin-bottom:2px">Kafka Topics & Event Payloads</div>
+    <div style="font-size:12px;color:var(--text2)">These are the actual JSON messages published between microservices.</div>
+  </div>
+  <div class="events-grid" id="kafka-events"></div>
+</div>
+
+<div id="panel-storedproc" class="panel">
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-sql">SQL Server</span><span class="code-filename">sp_AdjudicateClaim.sql</span></div>
+      <div class="code-scroll"><pre id="sp-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-sql">SQL Server</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="sp-explain"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-docker" class="panel">
+  <div class="panel-tabs">
+    <div class="ptab active">docker-compose.yml</div>
+    <div class="ptab" onclick="switchCodeTab(this,'k8s-deploy')">k8s-deployment.yaml</div>
+  </div>
+  <div class="code-layout">
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-docker">Docker</span><span class="code-filename" id="docker-filename">docker-compose.yml</span></div>
+      <div class="code-scroll"><pre id="docker-code"></pre></div>
+    </div>
+    <div class="code-pane">
+      <div class="code-pane-header"><span class="file-tag file-docker">K8s</span><span class="code-filename">What is happening</span></div>
+      <div class="code-scroll" id="docker-explain"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+// ─── PANEL ROUTING ───
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const p=document.getElementById('panel-'+id);
+  if(p) p.classList.add('active');
+}
+function switchCodeTab(el, key){
+  el.closest('.panel-tabs').querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  if(codeTabHandlers[key]) codeTabHandlers[key]();
+}
+const codeTabHandlers={
+  'intake-controller':()=>renderIntake(),
+  'intake-service':()=>renderIntakeService(),
+  'intake-kafka':()=>renderIntakeKafka(),
+  'adj-consumer':()=>renderAdjConsumer(),
+  'adj-engine':()=>renderAdjEngine(),
+  'adj-storedproc':()=>renderAdjSP(),
+  'elig-redis':()=>renderEligRedis(),
+  'ai-denial':()=>renderAIDenial(),
+  'k8s-deploy':()=>renderK8s(),
+};
+function setCode(id){
+  const map={intake:renderIntake,adj:renderAdjConsumer,eligibility:renderElig,ai:renderAI,pbm:renderPBM,payment:renderPayment};
+  if(map[id]) map[id]();
+}
+
+// ─── SYNTAX HIGHLIGHT ───
+function h(code){
+  return code
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/(\/\/.*$)/gm,'<span class="cmt">$1</span>')
+    .replace(/(#.*$)/gm,'<span class="cmt">$1</span>')
+    .replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/g,'<span class="str">$1</span>')
+    .replace(/\b(public|private|class|async|await|return|var|new|using|if|else|void|bool|string|int|Task|IActionResult|HttpPost|HttpGet|HttpPatch|Route|ApiController|Authorize|FromBody|FromRoute|Required|static|readonly|override|interface|record|abstract)\b/g,'<span class="kw">$1</span>')
+    .replace(/\b(from|import|def|self|await|async|return|if|else|try|except|for|in|not|and|or|None|True|False|raise|with|as|class|pass)\b/g,'<span class="kw">$1</span>')
+    .replace(/\b([A-Z][A-Za-z]+(?:Service|Controller|Engine|Consumer|Producer|Repository|Request|Response|Result|Config|Handler|Model|DTO))\b/g,'<span class="cls">$1</span>')
+    .replace(/(\[[\w, ="]+\])/g,'<span class="anno">$1</span>')
+    .replace(/(@[\w.]+(?:\([\w=", ]*\))?)/g,'<span class="anno">$1</span>')
+    .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="num">$1</span>');
+}
+
+function expl(items){
+  return items.map(([icon,color,title,desc])=>`
+  <div style="display:flex;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border)">
+    <div style="width:28px;height:28px;border-radius:6px;background:${color}22;color:${color};display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">${icon}</div>
+    <div>
+      <div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:3px">${title}</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7">${desc}</div>
+    </div>
+  </div>`).join('');
+}
+
+// ─── INTAKE ───
+function renderIntake(){
+  const code=`[ApiController]
+[Route("api/v1/[controller]")]
+[Authorize]
+public class ClaimsController : ControllerBase
+{
+    private readonly IClaimsService _claimsService;
+    private readonly IEligibilityClient _eligibility;
+    private readonly ILogger<ClaimsController> _logger;
+
+    // DI: ASP.NET injects these automatically
+    public ClaimsController(
+        IClaimsService claimsService,
+        IEligibilityClient eligibility,
+        ILogger<ClaimsController> logger)
+    {
+        _claimsService = claimsService;
+        _eligibility   = eligibility;
+        _logger        = logger;
+    }
+
+    // POST /api/v1/claims
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> SubmitClaim(
+        [FromBody] ClaimSubmissionRequest request)
+    {
+        // 1. Log incoming claim (HIPAA audit trail)
+        _logger.LogInformation(
+            "Claim received MemberId={MemberId} Provider={ProviderId}",
+            request.MemberId, request.ProviderId);
+
+        // 2. Sync call to Python Eligibility Service (REST)
+        var elig = await _eligibility
+            .CheckAsync(request.MemberId, request.ServiceDate);
+
+        if (!elig.IsEligible)
+            return UnprocessableEntity(new {
+                error = "Member not eligible",
+                reason = elig.DenialReason
+            });
+
+        // 3. Save to SQL Server
+        var claimId = await _claimsService.SaveAsync(request);
+
+        // 4. Publish to Kafka — non-blocking, fire and forget
+        await _claimsService.PublishClaimSubmittedAsync(claimId, request);
+
+        // 202 Accepted — processing is async, not done yet
+        return Accepted(new { claimId, status = "submitted" });
+    }
+
+    // GET /api/v1/claims/{id}
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetStatus([FromRoute] string id)
+    {
+        var claim = await _claimsService.GetByIdAsync(id);
+        if (claim == null) return NotFound();
+        return Ok(claim);
+    }
+}`;
+  document.getElementById('intake-controller-left').innerHTML=h(code);
+  document.getElementById('intake-explain').innerHTML=expl([
+    ['🌐','#2DD4BF','API Gateway routes here','All external providers hit the API Gateway first. Kong validates the JWT, checks rate limits, then forwards the request to this .NET controller with the correlation ID header.'],
+    ['🔒','#A78BFA','[Authorize] runs first','The ASP.NET middleware pipeline validates the JWT before the method body runs. If invalid → 401. No controller code executes.'],
+    ['🐍','#4A9EFF','Sync call to Python Eligibility','The .NET controller calls the Python FastAPI eligibility service via HTTP. This is synchronous — we need an answer before continuing. HttpClient with retry policy (Polly). Average response: 45ms (cache hit) or 120ms (DB hit).'],
+    ['💾','#3DD68C','Save to SQL Server','EF Core saves the raw claim to the Claims table. ClaimId is a GUID generated here. Status = SUBMITTED.'],
+    ['📨','#F5A623','Publish to Kafka','Non-blocking. The Kafka producer publishes claim.submitted event and returns immediately. The provider gets 202 Accepted before validation or adjudication starts. This is the event-driven pattern — decouple submission from processing.'],
+  ]);
+}
+function renderIntakeService(){
+  const code=`public class ClaimsService : IClaimsService
+{
+    private readonly ClaimsDbContext _db;
+    private readonly IKafkaProducer _kafka;
+
+    public async Task<string> SaveAsync(
+        ClaimSubmissionRequest req)
+    {
+        var claim = new Claim
+        {
+            ClaimId     = Guid.NewGuid().ToString("N"),
+            MemberId    = req.MemberId,
+            ProviderId  = req.ProviderId,
+            ServiceDate = req.ServiceDate,
+            ClaimType   = req.ClaimType,
+            Status      = ClaimStatus.Submitted,
+            SubmittedAt = DateTime.UtcNow,
+            Lines       = req.Lines.Select(l =>
+                new ClaimLine {
+                    ProcedureCode    = l.ProcedureCode,
+                    DiagnosisCode    = l.DiagnosisCode,
+                    ChargedAmount    = l.ChargedAmount,
+                    Units            = l.Units
+                }).ToList()
+        };
+
+        _db.Claims.Add(claim);
+        await _db.SaveChangesAsync();
+        return claim.ClaimId;
+    }
+
+    public async Task PublishClaimSubmittedAsync(
+        string claimId,
+        ClaimSubmissionRequest req)
+    {
+        var evt = new ClaimSubmittedEvent
+        {
+            ClaimId     = claimId,
+            MemberId    = req.MemberId,
+            ProviderId  = req.ProviderId,
+            ServiceDate = req.ServiceDate,
+            ClaimType   = req.ClaimType,
+            Lines       = req.Lines,
+            PublishedAt = DateTime.UtcNow
+        };
+
+        // Serialize to JSON and publish to Kafka topic
+        await _kafka.PublishAsync(
+            topic: "claim.submitted",
+            key:   claimId,  // partitioned by claimId
+            value: evt);
+    }
+}`;
+  document.getElementById('intake-controller-left').innerHTML=h(code);
+  document.getElementById('intake-explain').innerHTML=expl([
+    ['📦','#A78BFA','Service layer owns business logic','The controller is thin. All real work happens in ClaimsService. This separation allows unit testing ClaimsService with a mock DB — no real database needed in tests.'],
+    ['🗃️','#3DD68C','Entity Framework saves to SQL Server','EF Core translates the C# Claim object into INSERT statements. The Claims table and ClaimLines table are updated in one transaction. ClaimId is a GUID — globally unique, no collision risk.'],
+    ['📨','#F5A623','Kafka publish with claimId as key','Using claimId as the Kafka message key means all events for the same claim go to the same partition. This guarantees ordering — claim.submitted always arrives before claim.validated for the same claim.'],
+  ]);
+}
+function renderIntakeKafka(){
+  const code=`public class KafkaProducer : IKafkaProducer
+{
+    private readonly IProducer<string, string> _producer;
+    private readonly JsonSerializerOptions _jsonOpts;
+
+    public KafkaProducer(IConfiguration config)
+    {
+        var kafkaConfig = new ProducerConfig
+        {
+            BootstrapServers = config["Kafka:BootstrapServers"],
+            // Guarantees: message is written to leader + 1 replica
+            Acks = Acks.All,
+            // Retry transient failures automatically
+            MessageSendMaxRetries = 3,
+            RetryBackoffMs        = 1000,
+            // Enable idempotent delivery — no duplicate messages
+            EnableIdempotence = true,
+        };
+        _producer = new ProducerBuilder<string, string>(kafkaConfig)
+            .SetErrorHandler((_, e) =>
+                Log.Error("Kafka error: {Reason}", e.Reason))
+            .Build();
+    }
+
+    public async Task PublishAsync<T>(
+        string topic, string key, T value)
+    {
+        var json = JsonSerializer.Serialize(value, _jsonOpts);
+
+        var message = new Message<string, string>
+        {
+            Key   = key,
+            Value = json,
+            Headers = new Headers {
+                { "correlationId", Encoding.UTF8.GetBytes(
+                    Activity.Current?.Id ?? Guid.NewGuid().ToString()) },
+                { "sourceService", "claims-intake-service"u8.ToArray() },
+                { "timestamp",     BitConverter.GetBytes(
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) }
+            }
+        };
+
+        var result = await _producer.ProduceAsync(topic, message);
+
+        Log.Information(
+            "Published to {Topic} partition {Partition} offset {Offset}",
+            result.Topic, result.Partition, result.Offset);
+    }
+}`;
+  document.getElementById('intake-controller-left').innerHTML=h(code);
+  document.getElementById('intake-explain').innerHTML=expl([
+    ['⚙️','#F5A623','ProducerConfig settings','Acks.All means Kafka waits until the message is confirmed by the leader AND at least one replica before returning success. This prevents data loss if the leader broker crashes immediately after receiving the message.'],
+    ['🔁','#4A9EFF','EnableIdempotence = true','Without this, a network retry could publish the same message twice. Idempotence uses a producer sequence number — Kafka deduplicates at the broker level. Exactly-once semantics at the producer side.'],
+    ['🧵','#A78BFA','Headers carry tracing context','correlationId links this Kafka message to the original HTTP request for distributed tracing. Every downstream consumer reads this header and propagates it in their own logs. This is how you trace one claim across 8 microservices in OpenTelemetry/Grafana.'],
+    ['📊','#3DD68C','Partition by claimId (key)','Kafka uses the message key to determine which partition to write to. All messages with the same claimId go to the same partition. This means the Adjudication consumer always sees claim events in order for a given claim.'],
+  ]);
+}
+
+// ─── ADJUDICATION ───
+function renderAdjConsumer(){
+  const code=`// Kafka Consumer — runs as a Background Service in .NET
+public class AdjudicationConsumer : BackgroundService
+{
+    private readonly IConsumer<string, string> _consumer;
+    private readonly IAdjudicationEngine _engine;
+    private readonly IKafkaProducer _producer;
+    private readonly IAIServiceClient _aiClient;
+
+    protected override async Task ExecuteAsync(
+        CancellationToken stoppingToken)
+    {
+        _consumer.Subscribe("claim.validated");
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var result = _consumer.Consume(
+                TimeSpan.FromMilliseconds(100));
+
+            if (result == null) continue;
+
+            try
+            {
+                var claim = JsonSerializer
+                    .Deserialize<ValidatedClaimEvent>(result.Message.Value);
+
+                // IDEMPOTENCY: skip if already adjudicated
+                if (await IsAlreadyProcessed(claim.ClaimId))
+                {
+                    _consumer.Commit(result);
+                    continue;
+                }
+
+                // 1. Call Python AI service for fraud score
+                var fraudScore = await _aiClient
+                    .GetFraudScoreAsync(claim.ClaimId, claim);
+
+                // 2. Run adjudication (calls stored procedure)
+                var adjResult = await _engine
+                    .AdjudicateAsync(claim, fraudScore);
+
+                // 3. Publish result to Kafka
+                var topic = adjResult.IsApproved
+                    ? "claim.adjudicated"
+                    : "claim.denied";
+
+                await _producer.PublishAsync(
+                    topic, claim.ClaimId, adjResult);
+
+                // 4. Commit offset — message processed successfully
+                _consumer.Commit(result);
+            }
+            catch (Exception ex)
+            {
+                // Send to Dead Letter Queue after max retries
+                await HandleFailureAsync(result, ex);
+            }
+        }
+    }
+}`;
+  document.getElementById('adj-code-left').innerHTML=h(code);
+  document.getElementById('adj-file-label').textContent='AdjudicationConsumer.cs';
+  document.getElementById('adj-explain').innerHTML=expl([
+    ['⚙️','#A78BFA','BackgroundService runs forever','This is not a controller. It is a background service that starts when the application starts and runs in an infinite loop. It polls Kafka continuously and processes each message as it arrives. This is how .NET implements a Kafka consumer.'],
+    ['🔑','#3DD68C','Idempotency check first','Before processing, we check: has this ClaimId already been adjudicated? If yes, skip and commit the offset. This means replaying messages (after a crash or restart) does not result in double adjudication. Critical in financial systems.'],
+    ['🐍','#4A9EFF','.NET calls Python AI Service','await _aiClient.GetFraudScoreAsync() makes an HTTP POST to the Python FastAPI AI service. The Python service runs the XGBoost fraud model and returns a score (0–1). If score > 0.8, the claim is flagged. .NET decides what to do with the score — Python just scores it.'],
+    ['💾','#F5A623','Commit offset after processing','_consumer.Commit() tells Kafka: I have successfully processed up to this offset. If the service crashes before committing, Kafka delivers the message again to the next consumer instance. This guarantees at-least-once processing.'],
+  ]);
+}
+function renderAdjEngine(){
+  const code=`public class AdjudicationEngine : IAdjudicationEngine
+{
+    private readonly ClaimsDbContext _db;
+
+    public async Task<AdjudicationResult> AdjudicateAsync(
+        ValidatedClaimEvent claim,
+        FraudScoreResult fraudScore)
+    {
+        // Flag for manual review if fraud score is high
+        if (fraudScore.Score > 0.80m)
+        {
+            return new AdjudicationResult
+            {
+                ClaimId        = claim.ClaimId,
+                IsApproved     = false,
+                DenialCode     = "FRAUD001",
+                DenialReason   = "High fraud risk score — manual review required",
+                FraudScore     = fraudScore.Score
+            };
+        }
+
+        // Call stored procedure for complex calculation
+        // This joins 15+ tables and applies plan rules
+        var spResult = await _db.Database
+            .SqlQuery<SpAdjudicateResult>($@"
+                EXEC dbo.sp_AdjudicateClaim
+                    @ClaimId      = {claim.ClaimId},
+                    @MemberId     = {claim.MemberId},
+                    @ServiceDate  = {claim.ServiceDate},
+                    @ClaimType    = {claim.ClaimType}
+            ").FirstOrDefaultAsync();
+
+        return new AdjudicationResult
+        {
+            ClaimId              = claim.ClaimId,
+            IsApproved           = spResult.IsApproved,
+            AllowedAmount        = spResult.AllowedAmount,
+            PlanPays             = spResult.PlanPayment,
+            PatientResponsibility= spResult.PatientOwes,
+            DenialCode           = spResult.DenialCode,
+            AdjudicatedAt        = DateTime.UtcNow
+        };
+    }
+}`;
+  document.getElementById('adj-code-left').innerHTML=h(code);
+  document.getElementById('adj-file-label').textContent='AdjudicationEngine.cs';
+  document.getElementById('adj-explain').innerHTML=expl([
+    ['🤖','#4A9EFF','Fraud score gates adjudication','If Python AI returns a fraud score above 0.80, the claim is immediately denied without running the expensive stored procedure. Early exit saves DB load and prevents fraudulent claims from reaching payment.'],
+    ['🗃️','#3DD68C','Stored procedure does the heavy lifting','The actual adjudication math — joining member plan, provider contract, benefit accumulators, applying deductibles and copays — happens inside sp_AdjudicateClaim in SQL Server. The C# engine just receives the result. This keeps complex business rules in the DB where DBAs can optimize them.'],
+    ['💰','#F5A623','Three money amounts returned','AllowedAmount = what the plan allows for this procedure. PlanPays = plan liability after copay/coinsurance. PatientResponsibility = what the member owes. These three numbers are the core output of adjudication.'],
+  ]);
+}
+function renderAdjSP(){
+  const code=`-- sp_AdjudicateClaim: The financial brain of the system
+CREATE OR ALTER PROCEDURE dbo.sp_AdjudicateClaim
+    @ClaimId     VARCHAR(50),
+    @MemberId    VARCHAR(50),
+    @ServiceDate DATE,
+    @ClaimType   VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+
+    -- 1. Get member's plan details
+    SELECT
+        p.PlanType, p.Deductible, p.OOPMax,
+        p.CopayPrimary, p.CoinsuranceRate
+    INTO #PlanInfo
+    FROM Plans p
+    JOIN Members m ON m.PlanId = p.PlanId
+    WHERE m.MemberId = @MemberId
+      AND m.EnrollmentDate <= @ServiceDate
+      AND (m.TerminationDate IS NULL OR m.TerminationDate > @ServiceDate);
+
+    -- If no plan found, deny
+    IF @@ROWCOUNT = 0
+    BEGIN
+        UPDATE Claims SET Status='DENIED', DenialCode='ELIG001'
+        WHERE ClaimId = @ClaimId;
+        ROLLBACK; RETURN;
+    END
+
+    -- 2. Get current benefit accumulators (YTD deductible used)
+    SELECT DeductibleUsed, OOPUsed
+    INTO #Accumulators
+    FROM BenefitAccumulators
+    WHERE MemberId = @MemberId
+      AND PlanYear = YEAR(@ServiceDate);
+
+    -- 3. Get provider allowed amount from contract
+    SELECT c.AllowedAmount
+    INTO #ContractRate
+    FROM ProviderContracts c
+    JOIN Claims cl ON cl.ProviderId = c.ProviderId
+    JOIN ClaimLines l ON l.ClaimId = cl.ClaimId
+    WHERE cl.ClaimId = @ClaimId;
+
+    -- 4. Calculate patient responsibility
+    DECLARE @AllowedAmt    DECIMAL(10,2) = (SELECT AllowedAmount FROM #ContractRate);
+    DECLARE @DeductLeft    DECIMAL(10,2) = (SELECT Deductible - DeductibleUsed FROM #PlanInfo CROSS JOIN #Accumulators);
+    DECLARE @PatientOwes   DECIMAL(10,2);
+    DECLARE @PlanPays      DECIMAL(10,2);
+
+    IF @DeductLeft > 0
+    BEGIN
+        -- Deductible not met — patient pays up to remaining deductible
+        SET @PatientOwes = MIN(@AllowedAmt, @DeductLeft);
+        SET @PlanPays    = @AllowedAmt - @PatientOwes;
+    END
+    ELSE
+    BEGIN
+        -- Deductible met — apply copay + coinsurance
+        SET @PatientOwes = (SELECT CopayPrimary FROM #PlanInfo) +
+                           (@AllowedAmt * (SELECT CoinsuranceRate FROM #PlanInfo));
+        SET @PlanPays    = @AllowedAmt - @PatientOwes;
+    END
+
+    -- 5. Update claim with results
+    UPDATE Claims
+    SET Status              = 'APPROVED',
+        AllowedAmount       = @AllowedAmt,
+        PlanPayment         = @PlanPays,
+        PatientResponsibility = @PatientOwes,
+        AdjudicatedAt       = GETUTCDATE()
+    WHERE ClaimId = @ClaimId;
+
+    -- 6. Update benefit accumulators atomically
+    UPDATE BenefitAccumulators
+    SET DeductibleUsed += @PatientOwes,
+        OOPUsed        += @PatientOwes,
+        LastUpdated     = GETUTCDATE()
+    WHERE MemberId = @MemberId AND PlanYear = YEAR(@ServiceDate);
+
+    COMMIT TRANSACTION;
+
+    -- Return result to .NET caller
+    SELECT @AllowedAmt AS AllowedAmount, @PlanPays AS PlanPayment,
+           @PatientOwes AS PatientOwes, 1 AS IsApproved, NULL AS DenialCode;
+END`;
+  document.getElementById('adj-code-left').innerHTML=h(code);
+  document.getElementById('adj-file-label').textContent='sp_AdjudicateClaim.sql';
+  document.getElementById('adj-explain').innerHTML=expl([
+    ['🔗','#3DD68C','15+ table joins in one proc','This is why we use a stored procedure. The calculation needs the member plan, enrollment dates, provider contract rates, benefit accumulators (YTD deductible), and more. EF Core LINQ would generate 15 separate queries. One stored proc = one DB round trip.'],
+    ['🔒','#A78BFA','Transaction wraps everything','BEGIN TRANSACTION / COMMIT means all 3 UPDATE statements succeed or all fail together. If the server crashes between updating Claims and updating BenefitAccumulators, both roll back. No partial state. ACID compliance.'],
+    ['💰','#F5A623','Deductible logic explained','If the member has not met their deductible yet, patient pays up to the remaining deductible amount. Once deductible is met, patient pays copay + coinsurance percentage. The plan pays the rest. BenefitAccumulators tracks YTD usage per member per plan year.'],
+    ['📊','#4A9EFF','Returns result set to .NET','The final SELECT returns a row that EF Core maps to SpAdjudicateResult in the C# code. The .NET engine receives AllowedAmount, PlanPayment, PatientOwes and builds the AdjudicationResult event for Kafka.'],
+  ]);
+}
+
+// ─── ELIGIBILITY ───
+function renderElig(){
+  const code=`# eligibility_service.py — Python FastAPI
+# Called synchronously by .NET Claims Intake Service
+
+from fastapi import FastAPI, Depends, HTTPException
+from pydantic import BaseModel
+from datetime import date
+from redis import asyncio as aioredis
+import databases, sqlalchemy, json, hashlib
+
+app = FastAPI(title="JHHC Eligibility Service")
+
+# ─── DATA MODELS ───
+class EligibilityRequest(BaseModel):
+    member_id: str
+    service_date: date
+
+class EligibilityResponse(BaseModel):
+    is_eligible: bool
+    plan_type:   str | None = None
+    plan_id:     str | None = None
+    denial_reason: str | None = None
+
+# ─── REDIS CACHE DEPENDENCY ───
+async def get_redis():
+    redis = aioredis.from_url("redis://redis-service:6379")
+    try:
+        yield redis
+    finally:
+        await redis.close()
+
+# ─── MAIN ENDPOINT ───
+@app.post("/eligibility/check",
+          response_model=EligibilityResponse)
+async def check_eligibility(
+    request: EligibilityRequest,
+    redis = Depends(get_redis),
+    db    = Depends(get_db),
+):
+    # 1. Build cache key and check Redis first
+    cache_key = f"elig:{request.member_id}:{request.service_date}"
+    cached = await redis.get(cache_key)
+
+    if cached:
+        # Cache hit — 90% of requests return here in <5ms
+        return EligibilityResponse(**json.loads(cached))
+
+    # 2. Cache miss — query SQL Server
+    row = await db.fetch_one("""
+        SELECT m.MemberId, m.PlanId, p.PlanType,
+               m.EnrollmentDate, m.TerminationDate
+        FROM Members m
+        JOIN Plans p ON p.PlanId = m.PlanId
+        WHERE m.MemberId = :member_id
+          AND m.EnrollmentDate <= :service_date
+          AND (m.TerminationDate IS NULL
+               OR m.TerminationDate > :service_date)
+    """, {"member_id": request.member_id,
+          "service_date": request.service_date})
+
+    if not row:
+        result = EligibilityResponse(
+            is_eligible=False,
+            denial_reason="Member not found or not enrolled on service date"
+        )
+    else:
+        result = EligibilityResponse(
+            is_eligible=True,
+            plan_type=row["PlanType"],
+            plan_id=row["PlanId"]
+        )
+
+    # 3. Cache result for 1 hour (eligibility rarely changes intraday)
+    await redis.setex(
+        cache_key,
+        3600,  # TTL: 1 hour
+        result.model_dump_json()
+    )
+
+    return result`;
+  document.getElementById('elig-code').innerHTML=h(code);
+  document.getElementById('elig-explain').innerHTML=expl([
+    ['🐍','#4A9EFF','Python FastAPI handles this endpoint','This Python service is called synchronously by the .NET Claims Intake Controller via HTTP POST. FastAPI is async — the thread is not blocked while waiting for Redis or the database. It handles thousands of concurrent eligibility checks.'],
+    ['⚡','#F5A623','Redis cache — 90% of requests never hit DB','Most members submit multiple claims in a plan year. After the first check, Redis caches the result for 1 hour. Subsequent checks return in <5ms without touching SQL Server. This is why the system can handle 100,000 claims/day without the DB becoming a bottleneck.'],
+    ['🗃️','#3DD68C','SQL query when cache misses','The query checks MemberId, EnrollmentDate, and TerminationDate. If the member was terminated before the service date, they are not eligible. A NULL TerminationDate means still active. This is the core eligibility rule.'],
+    ['📦','#A78BFA','Pydantic validates everything','EligibilityRequest uses Pydantic. If the .NET caller sends an invalid date format or missing member_id, FastAPI automatically returns 422 Unprocessable Entity with field-level error details. No manual validation code.'],
+  ]);
+}
+function renderEligRedis(){
+  const code=`# Cache invalidation strategy for eligibility
+# When member enrollment changes, we must clear the cache
+
+from fastapi import APIRouter
+from redis import asyncio as aioredis
+
+router = APIRouter(prefix="/cache", tags=["cache"])
+
+@router.delete("/member/{member_id}")
+async def invalidate_member_cache(
+    member_id: str,
+    redis = Depends(get_redis)
+):
+    """
+    Called by the Member Administration Service
+    when enrollment status changes (termination,
+    plan change, reinstatement).
+    Clears all cached eligibility results for this member.
+    """
+    pattern = f"elig:{member_id}:*"
+
+    # Scan for all keys matching this member
+    async for key in redis.scan_iter(pattern):
+        await redis.delete(key)
+
+    return {"invalidated": member_id}
+
+# ─── Health Check (Kubernetes probes this) ───
+@app.get("/health")
+async def health(redis = Depends(get_redis)):
+    try:
+        await redis.ping()
+        redis_ok = True
+    except Exception:
+        redis_ok = False
+
+    return {
+        "status": "healthy" if redis_ok else "degraded",
+        "redis": redis_ok,
+    }`;
+  document.getElementById('elig-code').innerHTML=h(code);
+  document.getElementById('elig-explain').innerHTML=expl([
+    ['🗑️','#F5A623','Cache invalidation on enrollment change','If a member is terminated mid-year, the Member Admin Service calls this endpoint. It scans Redis for all cached eligibility keys matching that member_id (using pattern matching) and deletes them. Next eligibility check goes to the DB and gets the updated status.'],
+    ['🏥','#3DD68C','Health endpoint for Kubernetes','Kubernetes calls GET /health every 10 seconds. If it returns non-200, Kubernetes stops routing traffic to this pod and starts a new one. The health check validates that Redis is reachable — if Redis is down, the service is degraded even if the app itself is running.'],
+  ]);
+}
+
+// ─── AI ───
+function renderAI(){
+  const code=`# fraud_service.py — Python FastAPI + XGBoost
+# Called by .NET Adjudication Engine via REST
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+import xgboost as xgb
+import numpy as np, pandas as pd
+import joblib, logging
+
+app = FastAPI(title="JHHC AI Fraud Detection Service")
+logger = logging.getLogger(__name__)
+
+# Load pre-trained XGBoost model at startup
+# Model trained on 5 years of historical claims
+model = joblib.load("/models/fraud_detector_v3.pkl")
+
+class ClaimFeaturesRequest(BaseModel):
+    claim_id:           str
+    member_id:          str
+    provider_id:        str
+    procedure_codes:    list[str]
+    diagnosis_codes:    list[str]
+    charged_amount:     float
+    service_date:       str
+    claim_type:         str
+
+class FraudScoreResponse(BaseModel):
+    claim_id:       str
+    fraud_score:    float   # 0.0 = clean, 1.0 = very suspicious
+    signals:        list[str]
+    recommendation: str     # "approve" | "review" | "deny"
+
+@app.post("/fraud/score",
+          response_model=FraudScoreResponse)
+async def score_claim(request: ClaimFeaturesRequest):
+    """
+    .NET Adjudication Engine calls this before paying.
+    XGBoost model trained on patterns:
+      - Upcoding (billing higher-cost code than performed)
+      - Unbundling (splitting one procedure into many)
+      - Phantom billing (billing for services not performed)
+      - Unusual frequency patterns
+    """
+    # 1. Feature engineering
+    features = extract_features(request)
+
+    # 2. Run XGBoost model
+    score = float(model.predict_proba(features)[0][1])
+
+    # 3. Explain which signals fired
+    signals = []
+    if request.charged_amount > 5000:
+        signals.append("high_charge_amount")
+    if len(request.procedure_codes) > 8:
+        signals.append("excessive_procedure_unbundling")
+    if is_unusual_combination(
+            request.procedure_codes, request.diagnosis_codes):
+        signals.append("unusual_code_combination")
+
+    recommendation = (
+        "deny"   if score > 0.90 else
+        "review" if score > 0.70 else
+        "approve"
+    )
+
+    logger.info(
+        "Fraud score ClaimId=%s Score=%.3f Recommendation=%s",
+        request.claim_id, score, recommendation
+    )
+
+    return FraudScoreResponse(
+        claim_id=request.claim_id,
+        fraud_score=round(score, 4),
+        signals=signals,
+        recommendation=recommendation
+    )
+
+def extract_features(req: ClaimFeaturesRequest) -> np.ndarray:
+    return np.array([[
+        req.charged_amount,
+        len(req.procedure_codes),
+        len(req.diagnosis_codes),
+        hash(req.provider_id) % 10000,  # provider risk score
+        # ... 40+ more features
+    ]])`;
+  document.getElementById('ai-code').innerHTML=h(code);
+  document.getElementById('ai-explain').innerHTML=expl([
+    ['🤖','#4A9EFF','XGBoost model loaded at startup','The fraud model is a pre-trained XGBoost classifier (gradient boosted trees). It was trained on 5 years of historical claims with labels: fraud / not fraud. The model file is loaded once when the FastAPI service starts. Every call to /fraud/score runs inference in ~5ms.'],
+    ['📊','#A78BFA','Feature engineering','Raw claim data is transformed into numerical features the model understands. provider_id is hashed to a number. Counts of procedure codes and diagnosis codes reveal unbundling. Charged amount reveals potential upcoding. 40+ features feed into the model.'],
+    ['⚡','#F5A623','Three-tier recommendation','Score > 0.90 = automatic deny (very high confidence of fraud). Score 0.70–0.90 = flag for human investigator review before payment. Score < 0.70 = approve — continue to payment. .NET Adjudication Engine acts on this recommendation.'],
+    ['🔌','#3DD68C','.NET calls this Python endpoint','The .NET AdjudicationEngine does: var fraudScore = await _aiClient.GetFraudScoreAsync(claimId, claim). This makes an HTTP POST to http://ai-service:8000/fraud/score. The Python service runs the ML model and returns JSON. .NET uses the result in its business logic decision.'],
+  ]);
+}
+function renderAIDenial(){
+  const code=`# denial_explainer.py — LangChain + Azure OpenAI RAG
+# Generates plain-English denial explanations for members
+
+from langchain_openai import AzureChatOpenAI
+from langchain_community.vectorstores import FAISS
+from langchain_openai import AzureOpenAIEmbeddings
+from langchain.chains import RetrievalQA
+from langchain.prompts import PromptTemplate
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+# Load plan policy documents into FAISS vector store
+# (done once at startup — policies rarely change)
+embeddings = AzureOpenAIEmbeddings(
+    azure_deployment="text-embedding-ada-002"
+)
+vectorstore = FAISS.load_local(
+    "/data/policy_embeddings", embeddings
+)
+
+llm = AzureChatOpenAI(
+    azure_deployment="gpt-4o",
+    temperature=0.1,  # Low temp = factual, not creative
+    max_tokens=500
+)
+
+DENIAL_PROMPT = PromptTemplate(
+    input_variables=["context", "denial_code",
+                     "procedure", "plan_type"],
+    template="""
+You are a healthcare claims assistant at JHHC.
+A member's claim was denied. Explain why in plain English.
+Be empathetic and tell them exactly what they can do next.
+
+Plan coverage context:
+{context}
+
+Denial code: {denial_code}
+Procedure: {procedure}
+Plan type: {plan_type}
+
+Write a clear, human explanation (2-3 sentences max):
+"""
+)
+
+class DenialExplainRequest(BaseModel):
+    claim_id:     str
+    denial_code:  str
+    procedure:    str
+    plan_type:    str
+
+@app.post("/denial/explain")
+async def explain_denial(req: DenialExplainRequest):
+    """
+    RAG pipeline:
+    1. Embed the denial context
+    2. Retrieve relevant policy sections from FAISS
+    3. Feed to GPT-4o with the denial prompt
+    4. Return plain-English explanation for the member
+    """
+    qa_chain = RetrievalQA.from_chain_type(
+        llm=llm,
+        retriever=vectorstore.as_retriever(
+            search_kwargs={"k": 3}  # top 3 relevant policy chunks
+        ),
+        chain_type_kwargs={"prompt": DENIAL_PROMPT}
+    )
+
+    query = f"{req.denial_code} {req.procedure} {req.plan_type}"
+    result = await qa_chain.ainvoke({"query": query,
+        "denial_code": req.denial_code,
+        "procedure": req.procedure,
+        "plan_type": req.plan_type})
+
+    return {
+        "claim_id":    req.claim_id,
+        "explanation": result["result"],
+        "denial_code": req.denial_code
+    }`;
+  document.getElementById('ai-code').innerHTML=h(code);
+  document.getElementById('ai-explain').innerHTML=expl([
+    ['🔍','#A78BFA','RAG: Retrieval Augmented Generation','Instead of asking GPT-4 to make up an answer, we first retrieve the actual policy text that caused the denial (from FAISS vector store), then feed that real text as context to the LLM. The LLM writes a plain-English explanation grounded in the actual policy — no hallucination.'],
+    ['📚','#4A9EFF','FAISS stores policy embeddings','All JHHC plan policy documents are chunked into paragraphs, converted to vector embeddings (numerical representations of meaning), and stored in FAISS. When we query with denial_code + procedure, FAISS returns the 3 most semantically similar policy chunks.'],
+    ['🌡️','#F5A623','Temperature = 0.1 for factual output','Low temperature makes GPT-4 stick closely to the context and avoid creative embellishment. In healthcare, the explanation must be accurate — temperature 0.1 vs 0.9 is the difference between "Your plan requires prior auth for MRI" and a vague hallucinated answer.'],
+    ['💬','#3DD68C','Member reads plain English','Instead of seeing "Denial Code: AUTH0023", the member portal shows: "Your plan requires prior authorization for MRI procedures. Please contact your doctor to submit a prior authorization request to JHHC before scheduling your MRI." This reduces call center volume by 30–40%.'],
+  ]);
+}
+
+// ─── PBM ───
+function renderPBM(){
+  const code=`# pbm_service.py — Pharmacy Benefit Manager integration
+# Handles pharmacy claims (prescriptions)
+
+from fastapi import FastAPI, Depends, HTTPException
+from pydantic import BaseModel
+from enum import Enum
+import httpx, redis.asyncio as aioredis
+
+app = FastAPI(title="JHHC PBM / Pharmacy Service")
+
+class DrugTier(str, Enum):
+    TIER1 = "TIER1"  # Generic — lowest cost
+    TIER2 = "TIER2"  # Preferred brand
+    TIER3 = "TIER3"  # Non-preferred brand
+    TIER4 = "TIER4"  # Specialty (highest cost)
+
+class PharmacyClaimRequest(BaseModel):
+    claim_id:    str
+    member_id:   str
+    ndc_code:    str   # National Drug Code — identifies the drug
+    quantity:    float
+    days_supply: int
+    pharmacy_npi: str
+
+class PharmacyClaimResponse(BaseModel):
+    is_covered:       bool
+    drug_tier:        DrugTier | None
+    member_copay:     float
+    plan_pays:        float
+    denial_reason:    str | None
+    daw_code:         int   # Dispense As Written (generic substitution)
+
+@app.post("/pharmacy/adjudicate",
+          response_model=PharmacyClaimResponse)
+async def adjudicate_pharmacy_claim(
+    request: PharmacyClaimRequest,
+    redis = Depends(get_redis),
+):
+    # 1. Check formulary cache (updated weekly by PBM partner)
+    cache_key = f"formulary:{request.ndc_code}"
+    cached = await redis.get(cache_key)
+
+    if cached:
+        formulary = FormularyEntry.model_validate_json(cached)
+    else:
+        # Call external PBM partner API
+        # (Express Scripts, CVS Caremark, OptumRx, etc.)
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                "https://pbm-partner.api.com/formulary/lookup",
+                json={"ndc": request.ndc_code},
+                headers={"Authorization": f"Bearer {PBM_API_KEY}"}
+            )
+            formulary = FormularyEntry(**resp.json())
+
+        # Cache formulary for 7 days
+        await redis.setex(cache_key, 604800,
+                          formulary.model_dump_json())
+
+    if not formulary.is_covered:
+        return PharmacyClaimResponse(
+            is_covered=False,
+            denial_reason=f"Drug {request.ndc_code} not on formulary"
+        )
+
+    # 2. Apply Drug Utilization Review (DUR) rules
+    dur_result = await check_dur_rules(
+        request.member_id, request.ndc_code, request.days_supply
+    )
+
+    if dur_result.has_interaction:
+        return PharmacyClaimResponse(
+            is_covered=False,
+            denial_reason=f"DUR Alert: {dur_result.alert_message}"
+        )
+
+    # 3. Calculate member cost share by tier
+    copay = TIER_COPAYS[formulary.tier]
+
+    return PharmacyClaimResponse(
+        is_covered=True,
+        drug_tier=formulary.tier,
+        member_copay=copay,
+        plan_pays=formulary.allowed_cost - copay,
+        daw_code=formulary.daw_code
+    )`;
+  document.getElementById('pbm-code').innerHTML=h(code);
+  document.getElementById('pbm-explain').innerHTML=expl([
+    ['💊','#4A9EFF','NDC code identifies the drug','National Drug Code is a unique 11-digit number that identifies every drug, strength, and package size. ndc_code is the key used to look up the formulary tier, allowed cost, and DUR rules. It is the pharmacy equivalent of CPT codes for medical claims.'],
+    ['📋','#3DD68C','Formulary defines what is covered','The formulary is the plan\'s approved drug list. Tier 1 (generics) = lowest copay ($10). Tier 4 (specialty drugs) = highest ($150+). If the drug is not on the formulary, the claim is denied. Formulary is cached in Redis for 7 days because it only changes with plan updates.'],
+    ['⚠️','#F5A623','Drug Utilization Review (DUR)','DUR checks for dangerous drug interactions. If a member takes Drug A and now submits a claim for Drug B that interacts with Drug A, the pharmacist and prescriber are alerted before dispensing. This is a safety feature required by healthcare regulations.'],
+    ['🌐','#A78BFA','Calls external PBM partner API','Major insurers use PBM vendors (Express Scripts, CVS Caremark, OptumRx) who maintain the drug database and formulary. This Python service acts as the adapter — it calls the PBM API, caches the result, and normalizes the response for the JHHC system.'],
+  ]);
+}
+
+// ─── PAYMENT ───
+function renderPayment(){
+  const code=`// PaymentService.cs — .NET 8 Kafka Consumer
+// Consumes claim.adjudicated events, processes payments
+
+public class PaymentConsumer : BackgroundService
+{
+    private readonly IPaymentService _paymentSvc;
+    private readonly IERAGenerator _eraGen;
+    private readonly IKafkaProducer _producer;
+    private readonly INotificationClient _notify;
+
+    protected override async Task ExecuteAsync(
+        CancellationToken stoppingToken)
+    {
+        _consumer.Subscribe("claim.adjudicated");
+
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            var result = _consumer.Consume(
+                TimeSpan.FromMilliseconds(100));
+            if (result == null) continue;
+
+            var adjEvent = JsonSerializer.Deserialize
+                <AdjudicationResultEvent>(result.Message.Value);
+
+            // Only process approved claims
+            if (!adjEvent.IsApproved)
+            {
+                _consumer.Commit(result);
+                continue;
+            }
+
+            try
+            {
+                // 1. Initiate EFT (Electronic Funds Transfer)
+                var eftRef = await _paymentSvc
+                    .InitiateEFTAsync(new EFTRequest
+                    {
+                        ProviderId  = adjEvent.ProviderId,
+                        Amount      = adjEvent.PlanPays,
+                        ClaimId     = adjEvent.ClaimId,
+                        PaymentDate = DateTime.UtcNow.AddDays(14)
+                    });
+
+                // 2. Generate ERA — EDI 835 remittance advice
+                // This is the electronic document sent to providers
+                // explaining exactly what was paid and why
+                var era835 = _eraGen.Generate835(adjEvent, eftRef);
+
+                // 3. Publish claim.paid event to Kafka
+                await _producer.PublishAsync("claim.paid",
+                    adjEvent.ClaimId,
+                    new ClaimPaidEvent
+                    {
+                        ClaimId       = adjEvent.ClaimId,
+                        PlanPays      = adjEvent.PlanPays,
+                        PatientOwes   = adjEvent.PatientResponsibility,
+                        EFTReference  = eftRef,
+                        ERA_Reference = era835.TransactionId,
+                        PaidAt        = DateTime.UtcNow
+                    });
+
+                // 4. Trigger member EOB notification
+                // (Notification Service consumes claim.paid)
+
+                _consumer.Commit(result);
+            }
+            catch (BankingApiException ex)
+            {
+                // EFT failed — send to DLQ for retry
+                await HandlePaymentFailureAsync(adjEvent, ex);
+            }
+        }
+    }
+}`;
+  document.getElementById('payment-code').innerHTML=h(code);
+  document.getElementById('payment-explain').innerHTML=expl([
+    ['🔄','#A78BFA','Kafka Consumer — same pattern as Adjudication','The Payment Consumer uses the same BackgroundService + Kafka consumer pattern as Adjudication. Subscribe to claim.adjudicated, loop, consume, process, commit. This pattern is consistent across all .NET consumers in the system.'],
+    ['🏦','#F5A623','EFT = Electronic Funds Transfer','The actual money movement. We call the banking API with provider bank details, amount (PlanPays — what the plan owes the provider), and a future payment date (providers typically paid on Net-14 terms). The EFT reference number links the payment to the claim.'],
+    ['📄','#3DD68C','ERA (EDI 835) — the payment explanation','The Electronic Remittance Advice is a structured document (EDI 835 format) sent electronically to the provider explaining: which claim was paid, how much was allowed, how much the plan paid, what the patient owes, and why any amounts were adjusted. It is the healthcare equivalent of a bank statement.'],
+    ['📨','#4A9EFF','Publishes claim.paid — triggers notifications','After payment, claim.paid is published to Kafka. The Notification Service consumes this event and sends: EOB letter to the member (by mail or portal), ERA to the provider (electronically), and updates the CRM database for CSR dashboards.'],
+  ]);
+}
+
+// ─── KAFKA EVENTS ───
+function renderKafka(){
+  const events=[
+    ['claim.submitted','#F5A623','12 partitions · Retention: 7 days',`{
+  "claimId":     "CLM-2025-048291",
+  "memberId":    "MBR-78234",
+  "providerId":  "NPI-1234567890",
+  "serviceDate": "2025-03-15",
+  "claimType":   "MEDICAL_837P",
+  "lines": [{
+    "procedureCode": "99213",
+    "diagnosisCode": "J18.9",
+    "chargedAmount": 350.00,
+    "units": 1
+  }],
+  "publishedAt": "2025-03-15T14:23:11Z"
+}`],
+    ['claim.validated','#F5A623','12 partitions · Producers: Validation Service',`{
+  "claimId":        "CLM-2025-048291",
+  "memberId":       "MBR-78234",
+  "validationPassed": true,
+  "eligibility": {
+    "isEligible": true,
+    "planId":     "PLAN-PPO-GOLD",
+    "planType":   "PPO"
+  },
+  "icdCodesValid":  true,
+  "cptCodesValid":  true,
+  "providerActive": true,
+  "validatedAt":    "2025-03-15T14:23:14Z"
+}`],
+    ['claim.adjudicated','#3DD68C','12 partitions · Producers: Adjudication Engine',`{
+  "claimId":             "CLM-2025-048291",
+  "isApproved":          true,
+  "allowedAmount":       280.00,
+  "planPays":            224.00,
+  "patientResponsibility": 56.00,
+  "fraudScore":          0.12,
+  "deductibleApplied":   0.00,
+  "copayApplied":        30.00,
+  "coinsuranceApplied":  26.00,
+  "adjudicatedAt":       "2025-03-15T14:23:18Z"
+}`],
+    ['claim.paid','#3DD68C','12 partitions · Producers: Payment Service',`{
+  "claimId":      "CLM-2025-048291",
+  "planPays":     224.00,
+  "patientOwes":  56.00,
+  "eftReference": "EFT-20250315-884729",
+  "era835Id":     "ERA-2025-0315-001",
+  "paymentDate":  "2025-03-29",
+  "paidAt":       "2025-03-15T14:23:45Z"
+}`],
+    ['claim.denied','#FF5C5C','12 partitions · Multiple producers',`{
+  "claimId":      "CLM-2025-048292",
+  "denialCode":   "AUTH0023",
+  "denialReason": "Prior authorization required for CPT 70553",
+  "isApproved":   false,
+  "deniedBy":     "adjudication-engine",
+  "appealDeadline": "2025-06-15",
+  "deniedAt":     "2025-03-15T14:24:01Z"
+}`],
+    ['claim.failed.dlq','#FF5C5C','Dead Letter Queue · Manual review required',`{
+  "originalTopic": "claim.adjudicated",
+  "claimId":       "CLM-2025-048293",
+  "failureReason": "BankingApiException: Provider bank account not found",
+  "retryCount":    3,
+  "failedAt":      "2025-03-15T14:25:00Z",
+  "correlationId": "req-a8f2b1c4d9e0"
+}`],
+  ];
+  const container=document.getElementById('kafka-events');
+  container.innerHTML=events.map(([topic,color,meta,payload])=>`
+    <div class="event-card">
+      <div class="event-card-hdr">
+        <div style="width:8px;height:8px;border-radius:50%;background:${color}"></div>
+        <div class="event-topic" style="color:${color}">${topic}</div>
+        <div style="font-size:10px;color:var(--text3);margin-left:auto;font-family:var(--font-mono)">${meta}</div>
+      </div>
+      <pre>${h(payload)}</pre>
+    </div>`).join('');
+}
+
+// ─── STORED PROC ───
+function renderSP(){
+  const code=`-- Two stored procedures central to the system
+
+-- ─── 1. ADJUDICATION ─────────────────────────────────
+CREATE OR ALTER PROCEDURE dbo.sp_AdjudicateClaim
+    @ClaimId     VARCHAR(50),
+    @MemberId    VARCHAR(50),
+    @ServiceDate DATE,
+    @ClaimType   VARCHAR(20)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    BEGIN TRANSACTION;
+
+    -- Get member plan + current accumulators in one JOIN
+    SELECT
+        p.Deductible, p.OOPMax, p.CopayPrimary,
+        p.CoinsuranceRate, p.PlanType,
+        ISNULL(ba.DeductibleUsed, 0) AS DeductibleUsed,
+        ISNULL(ba.OOPUsed, 0)        AS OOPUsed
+    INTO #MemberPlan
+    FROM Members m
+    JOIN Plans p ON p.PlanId = m.PlanId
+    LEFT JOIN BenefitAccumulators ba
+        ON ba.MemberId = @MemberId
+        AND ba.PlanYear = YEAR(@ServiceDate)
+    WHERE m.MemberId = @MemberId
+      AND m.EnrollmentDate <= @ServiceDate
+      AND (m.TerminationDate IS NULL OR m.TerminationDate > @ServiceDate);
+
+    -- Get provider allowed amount from contract table
+    DECLARE @AllowedAmt DECIMAL(10,2);
+    SELECT @AllowedAmt = pc.AllowedAmount
+    FROM ProviderContracts pc
+    JOIN Claims c ON c.ProviderId = pc.ProviderId
+    WHERE c.ClaimId = @ClaimId
+      AND pc.EffectiveDate <= @ServiceDate
+      AND (pc.ExpirationDate IS NULL OR pc.ExpirationDate > @ServiceDate);
+
+    -- Deductible calculation
+    DECLARE @DeductLeft    DECIMAL(10,2) = (SELECT Deductible - DeductibleUsed FROM #MemberPlan);
+    DECLARE @PatientOwes   DECIMAL(10,2);
+    DECLARE @PlanPays      DECIMAL(10,2);
+
+    IF @DeductLeft > 0
+    BEGIN
+        SET @PatientOwes = CASE WHEN @AllowedAmt < @DeductLeft
+                           THEN @AllowedAmt ELSE @DeductLeft END;
+        SET @PlanPays    = @AllowedAmt - @PatientOwes;
+    END ELSE BEGIN
+        DECLARE @Copay DECIMAL(10,2)       = (SELECT CopayPrimary FROM #MemberPlan);
+        DECLARE @CoinsRate DECIMAL(5,4)    = (SELECT CoinsuranceRate FROM #MemberPlan);
+        SET @PatientOwes = @Copay + ((@AllowedAmt - @Copay) * @CoinsRate);
+        SET @PlanPays    = @AllowedAmt - @PatientOwes;
+    END
+
+    -- Update claim record
+    UPDATE Claims SET
+        Status                = 'APPROVED',
+        AllowedAmount         = @AllowedAmt,
+        PlanPayment           = @PlanPays,
+        PatientResponsibility = @PatientOwes,
+        AdjudicatedAt         = GETUTCDATE()
+    WHERE ClaimId = @ClaimId;
+
+    -- Update accumulators (thread-safe with UPDLOCK hint)
+    UPDATE BenefitAccumulators WITH (UPDLOCK) SET
+        DeductibleUsed += @PatientOwes,
+        OOPUsed        += @PatientOwes
+    WHERE MemberId = @MemberId AND PlanYear = YEAR(@ServiceDate);
+
+    COMMIT TRANSACTION;
+    SELECT @AllowedAmt AS AllowedAmount, @PlanPays AS PlanPayment,
+           @PatientOwes AS PatientOwes, 1 AS IsApproved, NULL AS DenialCode;
+END
+
+-- ─── 2. CRM DASHBOARD QUERY ──────────────────────────
+CREATE OR ALTER PROCEDURE dbo.sp_GetCRMDashboardData
+    @StartDate DATE, @EndDate DATE, @SupervisorId VARCHAR(50)
+AS
+BEGIN
+    SELECT
+        CAST(c.SubmittedDate AS DATE) AS ClaimDate,
+        COUNT(*)                       AS TotalClaims,
+        SUM(CASE WHEN c.Status = 'APPROVED' THEN 1 ELSE 0 END) AS Approved,
+        SUM(CASE WHEN c.Status = 'DENIED'   THEN 1 ELSE 0 END) AS Denied,
+        AVG(DATEDIFF(SECOND, c.SubmittedAt, c.AdjudicatedAt)) AS AvgProcessingSec,
+        SUM(c.PlanPayment) AS TotalPlanPayments
+    FROM Claims c WITH (NOLOCK)   -- dirty read OK for dashboard
+    WHERE c.SubmittedDate BETWEEN @StartDate AND @EndDate
+    GROUP BY CAST(c.SubmittedDate AS DATE)
+    ORDER BY ClaimDate DESC;
+END`;
+  document.getElementById('sp-code').innerHTML=h(code);
+  document.getElementById('sp-explain').innerHTML=expl([
+    ['🔗','#3DD68C','Why stored procedures and not EF Core','The adjudication query joins Members, Plans, BenefitAccumulators, ProviderContracts, Claims, ClaimLines in one shot. EF Core would generate 6 separate queries. One stored proc = one database round trip = 10x faster. At 100K claims/day, this matters.'],
+    ['🔒','#A78BFA','UPDLOCK prevents race conditions','Two adjudication workers processing different claims for the same member simultaneously could both read DeductibleUsed=150, both add their amount, and both write back the wrong value. UPDLOCK locks the row being updated, preventing concurrent modification. Thread safety at the DB level.'],
+    ['💰','#F5A623','Deductible math explained in code','If DeductLeft > 0: patient pays up to their remaining deductible. If DeductLeft ≤ 0: patient pays copay + (coinsurance% × remaining amount). Plan pays the rest. Both UPDATE statements run inside a transaction — they both succeed or both fail together.'],
+    ['📊','#4A9EFF','CRM dashboard uses NOLOCK','The dashboard aggregate query uses WITH (NOLOCK) — a dirty read hint. This means it might read a claim that is mid-update. For a dashboard showing yesterday\'s stats, this is acceptable. NOLOCK removes locking overhead, making the aggregate query 5x faster on a large table.'],
+  ]);
+}
+
+// ─── DOCKER ───
+function renderDocker(){
+  const code=`# docker-compose.yml — Local development environment
+# All 6 microservices + Kafka + SQL Server + Redis
+
+version: "3.9"
+
+services:
+
+  # ─── Infrastructure ───
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on: [zookeeper]
+    ports: ["9092:9092"]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 12
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports: ["1433:1433"]
+    environment:
+      SA_PASSWORD: "YourStr0ngPass!"
+      ACCEPT_EULA: "Y"
+    volumes:
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  # ─── .NET Services ───
+  claims-intake:
+    build: ./services/claims-intake-dotnet
+    ports: ["5001:8080"]
+    environment:
+      ConnectionStrings__ClaimsDb: "Server=sqlserver;Database=Claims;..."
+      Kafka__BootstrapServers: "kafka:9092"
+      Services__EligibilityUrl: "http://eligibility:8000"
+    depends_on: [kafka, sqlserver, eligibility]
+
+  adjudication-engine:
+    build: ./services/adjudication-dotnet
+    environment:
+      ConnectionStrings__ClaimsDb: "Server=sqlserver;..."
+      Kafka__BootstrapServers: "kafka:9092"
+      Services__AIServiceUrl: "http://ai-service:8001"
+    depends_on: [kafka, sqlserver, ai-service]
+    deploy:
+      replicas: 3   # 3 instances = 3 Kafka consumers in group
+
+  payment-service:
+    build: ./services/payment-dotnet
+    environment:
+      Kafka__BootstrapServers: "kafka:9092"
+      BankingApi__Url: "https://banking-sandbox.jhhc.com"
+    depends_on: [kafka, sqlserver]
+
+  # ─── Python Services ───
+  eligibility:
+    build: ./services/eligibility-python
+    ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: "mssql+pyodbc://sa:YourStr0ngPass!@sqlserver..."
+      REDIS_URL: "redis://redis:6379"
+    command: uvicorn eligibility_service:app --host 0.0.0.0 --port 8000
+
+  ai-service:
+    build: ./services/ai-python
+    ports: ["8001:8001"]
+    environment:
+      AZURE_OPENAI_ENDPOINT: \${AZURE_OPENAI_ENDPOINT}
+      AZURE_OPENAI_KEY: \${AZURE_OPENAI_KEY}
+      MODEL_PATH: "/models/fraud_detector_v3.pkl"
+    volumes:
+      - ./models:/models  # mount trained ML models
+    command: uvicorn fraud_service:app --host 0.0.0.0 --port 8001
+
+  pbm-service:
+    build: ./services/pbm-python
+    ports: ["8002:8002"]
+    environment:
+      PBM_API_KEY: \${PBM_PARTNER_API_KEY}
+      REDIS_URL: "redis://redis:6379"
+    command: uvicorn pbm_service:app --host 0.0.0.0 --port 8002`;
+  document.getElementById('docker-code').innerHTML=h(code);
+  document.getElementById('docker-filename').textContent='docker-compose.yml';
+  document.getElementById('docker-explain').innerHTML=expl([
+    ['🐳','#2DD4BF','Docker containers explained','Each service is a container — a portable, isolated box with the service code and all its dependencies. .NET services use mcr.microsoft.com/dotnet/aspnet base image. Python services use python:3.12-slim. They all run on the same machine in development, separate machines in production.'],
+    ['🌐','#4A9EFF','Service DNS inside Docker','Inside the Docker network, services find each other by service name: claims-intake calls http://eligibility:8000/eligibility/check. In Kubernetes production, this becomes eligibility-service.claims.svc.cluster.local. The application code is the same — only the hostname changes.'],
+    ['📦','#A78BFA','Environment variables for config','Database connection strings, Kafka addresses, API keys — all injected as environment variables. Never hardcoded. In production (Kubernetes), these come from Azure Key Vault or Kubernetes Secrets. In local dev, from docker-compose environment: section.'],
+    ['⚖️','#F5A623','3 Adjudication replicas = 3 Kafka consumers','deploy: replicas: 3 starts 3 identical Adjudication Engine containers. All 3 join the same Kafka consumer group (jhhc-adjudication-group). Kafka distributes the 12 partitions across the 3 consumers — each gets 4 partitions. 3x the processing throughput.'],
+  ]);
+}
+function renderK8s(){
+  const code=`# k8s-deployment.yaml — Kubernetes production deployment
+# Adjudication Engine with autoscaling
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adjudication-engine
+  namespace: claims
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: adjudication-engine
+  template:
+    metadata:
+      labels:
+        app: adjudication-engine
+    spec:
+      containers:
+      - name: adjudication
+        image: jhhc.azurecr.io/adjudication-engine:v2.4.1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: Kafka__BootstrapServers
+          value: "kafka-service.infra:9092"
+        - name: ConnectionStrings__ClaimsDb
+          valueFrom:
+            secretKeyRef:
+              name: claims-db-secret   # from Azure Key Vault
+              key: connection-string
+        # Health checks — Kubernetes probes these
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: 8080
+          periodSeconds: 5
+        resources:
+          requests:
+            cpu: "500m"    # 0.5 CPU cores guaranteed
+            memory: "512Mi"
+          limits:
+            cpu: "2000m"   # max 2 CPU cores
+            memory: "1Gi"
+---
+# Horizontal Pod Autoscaler — scales based on Kafka lag
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: adjudication-hpa
+  namespace: claims
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: adjudication-engine
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+  - type: External
+    external:
+      metric:
+        name: kafka_consumer_group_lag
+        selector:
+          matchLabels:
+            topic: claim.validated
+            group: jhhc-adjudication-group
+      target:
+        type: AverageValue
+        averageValue: "100"  # scale up if lag > 100 messages/pod`;
+  document.getElementById('docker-code').innerHTML=h(code);
+  document.getElementById('docker-filename').textContent='k8s-deployment.yaml';
+  document.getElementById('docker-explain').innerHTML=expl([
+    ['☸️','#2DD4BF','Kubernetes manages the containers','Kubernetes runs in production (AKS on Azure). It ensures 3 Adjudication pods are always running. If one crashes, Kubernetes automatically starts a replacement. If a node (server) fails, pods are rescheduled on healthy nodes. This is how the system achieves 99.9% uptime.'],
+    ['❤️','#3DD68C','Liveness vs Readiness probe','Liveness = is the pod alive? If /health returns non-200, Kubernetes restarts the pod. Readiness = is the pod ready to receive traffic? If /health/ready returns non-200, Kubernetes stops sending new requests to this pod but does not restart it. A pod can be alive but not ready (during startup or when Kafka is disconnected).'],
+    ['⚖️','#A78BFA','HPA scales on Kafka consumer lag','This is the key pattern. During peak claims season, messages accumulate in the claim.validated topic (Kafka lag increases). The HPA reads the lag metric from Prometheus and scales up from 3 to up to 20 pods automatically. When the backlog clears, it scales back down. You pay for compute only when needed.'],
+    ['🔐','#F5A623','Secrets from Azure Key Vault','DB connection strings are never in the YAML file — that would expose them in source control. secretKeyRef pulls them from Kubernetes Secrets, which are synchronized from Azure Key Vault using the Secrets Store CSI Driver. The pod receives the secret as an environment variable at runtime.'],
+  ]);
+}
+
+// ─── SIMULATION ───
+const stages=[
+  {id:'s0',name:'Claim Submission',svc:'.NET Claims Intake',color:'#A78BFA',tech:'POST /api/v1/claims',
+   steps:['[Controller] ClaimsController.SubmitClaim() called','[Auth] JWT validated → provider@clinic.com','[DI] IClaimsService injected by ASP.NET','[REST→Python] Calling Eligibility Service...']},
+  {id:'s1',name:'Eligibility Check',svc:'Python FastAPI',color:'#4A9EFF',tech:'POST /eligibility/check',
+   steps:['[FastAPI] EligibilityRequest received + Pydantic validated','[Redis] Cache key: elig:MBR-78234:2025-03-15','[Redis] Cache HIT — returning in 4ms','[Response] is_eligible=true, plan_type=PPO']},
+  {id:'s2',name:'Save + Publish',svc:'.NET + Kafka',color:'#F5A623',tech:'SQL INSERT + Kafka Publish',
+   steps:['[EF Core] INSERT INTO Claims VALUES (CLM-2025-048291...)','[EF Core] INSERT INTO ClaimLines VALUES (...)','[Kafka] Publishing to claim.submitted topic','[Kafka] Message key=CLM-2025-048291 → partition 7','[HTTP] Return 202 Accepted to provider']},
+  {id:'s3',name:'Claim Validation',svc:'.NET Validation Consumer',color:'#A78BFA',tech:'Kafka Consumer',
+   steps:['[Kafka] Consuming claim.submitted from partition 7','[Validation] ICD-10 J18.9 → VALID (Pneumonia)','[Validation] CPT 99213 → VALID (Office visit)','[Validation] Provider NPI-1234567890 → Active contract','[Kafka] Publishing to claim.validated']},
+  {id:'s4',name:'Fraud Scoring',svc:'Python AI Service',color:'#4A9EFF',tech:'XGBoost ML Model',
+   steps:['[.NET→Python] POST http://ai-service:8001/fraud/score','[XGBoost] Loading 47 features...','[XGBoost] Model inference complete','[Result] fraud_score=0.12 → recommendation=approve','[.NET] Score below threshold → proceed']},
+  {id:'s5',name:'Adjudication',svc:'.NET + SQL Stored Proc',color:'#A78BFA',tech:'sp_AdjudicateClaim',
+   steps:['[EF Core] EXEC sp_AdjudicateClaim @ClaimId=CLM-2025-048291','[SQL] Joined: Members + Plans + BenefitAccumulators + Contracts','[SQL] Deductible used: $0 / $1500 → Deductible not met','[SQL] Patient owes: $350 (full deductible amount)','[SQL] Plan pays: $0 (pre-deductible visit)','[SQL] UPDATE Claims SET Status=APPROVED','[Kafka] Publishing to claim.adjudicated']},
+  {id:'s6',name:'Payment',svc:'.NET Payment Service',color:'#A78BFA',tech:'EFT + ERA Generation',
+   steps:['[Kafka] Consuming claim.adjudicated','[EFT] Initiating transfer: $0 to provider (patient owes all)','[ERA] Generating EDI 835 remittance document','[Kafka] Publishing to claim.paid','[Notification] Member EOB notification queued']},
+  {id:'s7',name:'Complete',svc:'All Services',color:'#3DD68C',tech:'Claim fully processed',
+   steps:['[CRM] Dashboard updated — claim status: APPROVED','[Notification] EOB letter sent to member','[Provider] ERA 835 sent electronically','[Redis] Eligibility cache refreshed','✓ Total processing time: ~340ms']},
+];
+
+let simRunning=false;
+function runSimulation(){
+  if(simRunning) return;
+  simRunning=true;
+  const memberId=document.getElementById('sim-member').value;
+  const provider=document.getElementById('sim-provider').value;
+  const icd=document.getElementById('sim-icd').value;
+  const cpt=document.getElementById('sim-cpt').value;
+  const amount=document.getElementById('sim-amount').value;
+  const claimId='CLM-'+Date.now().toString().slice(-8);
+
+  const stagesEl=document.getElementById('sim-stages');
+  const payloadsEl=document.getElementById('sim-payloads');
+  stagesEl.innerHTML='';payloadsEl.innerHTML='';
+
+  stages.forEach((s,i)=>{
+    const el=document.createElement('div');
+    el.className='sim-stage';
+    el.id='stage-'+i;
+    el.innerHTML=`
+      <div class="sim-stage-hdr">
+        <div class="stage-num" id="snum-${i}">${i+1}</div>
+        <div style="margin-left:4px">
+          <div class="stage-name" style="color:${s.color}">${s.name}</div>
+          <div style="font-size:10px;color:var(--text3);font-family:var(--font-mono)">${s.tech}</div>
+        </div>
+        <div class="stage-svc">${s.svc}</div>
+      </div>
+      <div class="sim-stage-body" id="sbody-${i}"></div>`;
+    stagesEl.appendChild(el);
+  });
+
+  const payloads=[
+    {label:'HTTP Request (POST /api/v1/claims)',color:'#A78BFA',body:`{
+  "memberId":    "${memberId}",
+  "providerId":  "${provider}",
+  "serviceDate": "2025-03-15",
+  "claimType":   "MEDICAL_837P",
+  "lines": [{
+    "procedureCode": "${cpt}",
+    "diagnosisCode": "${icd}",
+    "chargedAmount": ${amount}
+  }]
+}`},
+    {label:'claim.submitted Kafka Event',color:'#F5A623',body:`{
+  "claimId":     "${claimId}",
+  "memberId":    "${memberId}",
+  "chargedAmount": ${amount}
+}`},
+    {label:'Fraud Score Response (Python→.NET)',color:'#4A9EFF',body:`{
+  "claimId":       "${claimId}",
+  "fraud_score":   0.12,
+  "recommendation": "approve",
+  "signals":       []
+}`},
+    {label:'claim.adjudicated Kafka Event',color:'#3DD68C',body:`{
+  "claimId":          "${claimId}",
+  "isApproved":       true,
+  "allowedAmount":    ${(parseFloat(amount)*0.80).toFixed(2)},
+  "planPays":         ${(parseFloat(amount)*0.64).toFixed(2)},
+  "patientOwes":      ${(parseFloat(amount)*0.16).toFixed(2)}
+}`},
+  ];
+
+  async function runStages(){
+    for(let i=0;i<stages.length;i++){
+      const stageEl=document.getElementById('stage-'+i);
+      const bodyEl=document.getElementById('sbody-'+i);
+      const numEl=document.getElementById('snum-'+i);
+      stageEl.classList.add('stage-active');
+      numEl.innerHTML='<div class="spinner"></div>';
+
+      // Add payload
+      if(i<payloads.length){
+        const pv=payloads[i];
+        const pd=document.createElement('div');
+        pd.style.cssText='margin-bottom:12px';
+        pd.innerHTML=`<div style="font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:${pv.color};margin-bottom:4px">${pv.label}</div><div class="json-out">${h(pv.body)}</div>`;
+        payloadsEl.prepend(pd);
+      }
+
+      for(let j=0;j<stages[i].steps.length;j++){
+        await sleep(300+Math.random()*200);
+        bodyEl.innerHTML+=`<div style="opacity:0;transition:opacity .3s" id="step-${i}-${j}">
+          <span style="color:var(--text3)">  ${String(j+1).padStart(2,'0')} </span>
+          <span style="color:var(--green)">${stages[i].steps[j]}</span>
+        </div>`;
+        await sleep(50);
+        document.getElementById(`step-${i}-${j}`).style.opacity='1';
+      }
+
+      await sleep(400);
+      stageEl.classList.remove('stage-active');
+      stageEl.classList.add('stage-done');
+      numEl.innerHTML='<div class="check-icon">✓</div>';
+    }
+    simRunning=false;
+  }
+  runStages();
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// ─── FLOW ANIMATION ───
+const nodes=[
+  {id:'gateway',x:40,y:140,label:'API Gateway',tech:'Kong/Azure',cls:'node-gateway'},
+  {id:'intake',x:240,y:60,label:'Claims Intake',tech:'.NET Core',cls:'node-dotnet'},
+  {id:'elig',x:440,y:60,label:'Eligibility',tech:'Python FastAPI',cls:'node-python'},
+  {id:'redis',x:600,y:60,label:'Redis Cache',tech:'Azure Cache',cls:'node-redis'},
+  {id:'kafka',x:340,y:210,label:'Apache Kafka',tech:'Event Bus',cls:'node-kafka'},
+  {id:'validation',x:160,y:340,label:'Validation',tech:'.NET Core',cls:'node-dotnet'},
+  {id:'adj',x:360,y:340,label:'Adjudication',tech:'.NET + SQL',cls:'node-dotnet'},
+  {id:'ai',x:560,y:340,label:'AI Service',tech:'Python ML',cls:'node-python'},
+  {id:'payment',x:240,y:470,label:'Payment',tech:'.NET Core',cls:'node-dotnet'},
+  {id:'db',x:500,y:470,label:'SQL Server',tech:'Stored Procs',cls:'node-db'},
+];
+
+const edges=[
+  {from:'gateway',to:'intake',label:'REST',color:'#2DD4BF'},
+  {from:'intake',to:'elig',label:'REST/sync',color:'#4A9EFF'},
+  {from:'elig',to:'redis',label:'cache',color:'#FF5C5C'},
+  {from:'intake',to:'kafka',label:'publish',color:'#F5A623'},
+  {from:'kafka',to:'validation',label:'consume',color:'#F5A623'},
+  {from:'kafka',to:'adj',label:'consume',color:'#F5A623'},
+  {from:'adj',to:'ai',label:'REST/sync',color:'#4A9EFF'},
+  {from:'adj',to:'db',label:'stored proc',color:'#3DD68C'},
+  {from:'adj',to:'kafka',label:'publish',color:'#F5A623'},
+  {from:'kafka',to:'payment',label:'consume',color:'#F5A623'},
+];
+
+function initFlow(){
+  const canvas=document.getElementById('flow-canvas');
+  const W=canvas.offsetWidth||700, H=canvas.offsetHeight||400;
+  // clear
+  canvas.querySelectorAll('.svc-node').forEach(n=>n.remove());
+  const svg=document.getElementById('flow-svg');
+  svg.innerHTML='<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke-width="1.5"/></marker></defs>';
+
+  const scaleX=W/750, scaleY=H/570;
+  nodes.forEach(n=>{
+    const el=document.createElement('div');
+    el.className='svc-node '+n.cls;
+    el.id='fnode-'+n.id;
+    const sx=n.x*scaleX, sy=n.y*scaleY;
+    el.style.cssText=`left:${sx}px;top:${sy}px`;
+    el.innerHTML=`<div class="svc-status" style="background:var(--green)"></div><div class="svc-name">${n.label}</div><div class="svc-tech">${n.tech}</div>`;
+    el.onclick=()=>sendPrompt(n.id);
+    canvas.appendChild(el);
+  });
+
+  edges.forEach(e=>{
+    const fn=document.getElementById('fnode-'+e.from);
+    const tn=document.getElementById('fnode-'+e.to);
+    if(!fn||!tn) return;
+    const fr=fn.getBoundingClientRect(), tr=tn.getBoundingClientRect(), cr=canvas.getBoundingClientRect();
+    const x1=fr.left-cr.left+fr.width/2, y1=fr.top-cr.top+fr.height/2;
+    const x2=tr.left-cr.left+tr.width/2, y2=tr.top-cr.top+tr.height/2;
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',x1);line.setAttribute('y1',y1);
+    line.setAttribute('x2',x2);line.setAttribute('y2',y2);
+    line.setAttribute('stroke',e.color);line.setAttribute('stroke-width','1.5');
+    line.setAttribute('stroke-opacity','0.5');
+    line.setAttribute('marker-end','url(#arr)');
+    svg.appendChild(line);
+  });
+}
+
+let flowAnim=null;
+const logColors={dotnet:'log-dotnet',python:'log-python',kafka:'log-kafka',db:'log-db'};
+const flowSteps=[
+  {from:'gateway',to:'intake',svc:'API Gateway',type:'dotnet',msg:'→ Routing POST /api/v1/claims to Claims Intake'},
+  {from:'intake',to:'elig',svc:'ClaimsController',type:'dotnet',msg:'→ Calling Python Eligibility (REST sync)'},
+  {from:'elig',to:'redis',svc:'EligibilityService',type:'python',msg:'→ Redis cache lookup elig:MBR-78234'},
+  {from:'redis',to:'elig',svc:'Redis',type:'kafka',msg:'← Cache HIT — returning in 4ms'},
+  {from:'elig',to:'intake',svc:'EligibilityService',type:'python',msg:'← is_eligible=true, plan_type=PPO'},
+  {from:'intake',to:'kafka',svc:'KafkaProducer',type:'kafka',msg:'→ PUBLISH claim.submitted → partition 7'},
+  {from:'kafka',to:'validation',svc:'Kafka',type:'kafka',msg:'→ DELIVER claim.submitted to Validation'},
+  {from:'kafka',to:'adj',svc:'Kafka',type:'kafka',msg:'→ DELIVER claim.submitted to Adjudication'},
+  {from:'adj',to:'ai',svc:'AdjudicationEngine',type:'dotnet',msg:'→ POST http://ai-service/fraud/score'},
+  {from:'ai',to:'adj',svc:'FraudService',type:'python',msg:'← fraud_score=0.12, recommendation=approve'},
+  {from:'adj',to:'db',svc:'AdjudicationEngine',type:'dotnet',msg:'→ EXEC sp_AdjudicateClaim'},
+  {from:'db',to:'adj',svc:'SQL Server',type:'db',msg:'← allowed=$280, planPays=$224, patientOwes=$56'},
+  {from:'adj',to:'kafka',svc:'KafkaProducer',type:'kafka',msg:'→ PUBLISH claim.adjudicated'},
+  {from:'kafka',to:'payment',svc:'Kafka',type:'kafka',msg:'→ DELIVER claim.adjudicated to Payment'},
+  {from:'payment',to:'kafka',svc:'PaymentService',type:'dotnet',msg:'→ PUBLISH claim.paid (EFT initiated)'},
+];
+
+function startFlowAnim(){
+  resetFlow();
+  initFlow();
+  let i=0;
+  const speed=parseInt(document.getElementById('speed-range').value);
+  const delay=Math.max(200,1200-speed*180);
+  flowAnim=setInterval(()=>{
+    if(i>=flowSteps.length){clearInterval(flowAnim);return;}
+    const step=flowSteps[i];
+    animatePacket(step.from,step.to);
+    addLog(step.svc,step.type,step.msg);
+    i++;
+  },delay);
+}
+function resetFlow(){
+  if(flowAnim) clearInterval(flowAnim);
+  document.getElementById('flow-log-entries').innerHTML='';
+  document.querySelectorAll('.packet').forEach(p=>p.remove());
+  initFlow();
+}
+function animatePacket(fromId,toId){
+  const canvas=document.getElementById('flow-canvas');
+  const fn=document.getElementById('fnode-'+fromId);
+  const tn=document.getElementById('fnode-'+toId);
+  if(!fn||!tn) return;
+  const cr=canvas.getBoundingClientRect();
+  const fr=fn.getBoundingClientRect(), tr=tn.getBoundingClientRect();
+  const x1=fr.left-cr.left+fr.width/2-5;
+  const y1=fr.top-cr.top+fr.height/2-5;
+  const x2=tr.left-cr.left+tr.width/2-5;
+  const y2=tr.top-cr.top+tr.height/2-5;
+  const pkt=document.createElement('div');
+  pkt.className='packet';
+  pkt.style.cssText=`left:${x1}px;top:${y1}px;background:#fff;box-shadow:0 0 6px #fff`;
+  canvas.appendChild(pkt);
+  const dur=600;
+  const start=performance.now();
+  function tick(now){
+    const t=Math.min(1,(now-start)/dur);
+    const ease=t<.5?2*t*t:(1-(Math.pow(-2*t+2,2)/2));
+    pkt.style.left=(x1+(x2-x1)*ease)+'px';
+    pkt.style.top=(y1+(y2-y1)*ease)+'px';
+    if(t<1) requestAnimationFrame(tick);
+    else pkt.remove();
+  }
+  requestAnimationFrame(tick);
+}
+function addLog(svc,type,msg){
+  const el=document.getElementById('flow-log-entries');
+  const now=new Date().toLocaleTimeString('en',{hour12:false});
+  const div=document.createElement('div');
+  div.className=`log-entry log-${type}`;
+  div.innerHTML=`<span class="log-time">${now}</span><span class="log-svc">${svc}</span><span class="log-msg">${msg}</span>`;
+  el.prepend(div);
+}
+function sendPrompt(id){const map={adj:'Explain Adjudication Engine',elig:'Explain Eligibility Service'};if(map[id])alert('Ask: '+map[id]);}
+
+// ─── INIT ───
+renderIntake();
+renderAdjConsumer();
+renderElig();
+renderAI();
+renderPBM();
+renderPayment();
+renderKafka();
+renderSP();
+renderDocker();
+document.getElementById('flow-canvas').addEventListener('transitionend',initFlow);
+setTimeout(initFlow,100);
+window.addEventListener('resize',()=>{ if(document.getElementById('panel-flow').classList.contains('active')) initFlow(); });
+</script>
+</body>
+</html>
